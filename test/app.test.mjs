@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import test, { after, before } from "node:test";
+import app from "../app.mjs";
+
+let server;
+let origin;
+
+before(async () => {
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  origin = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  if (!server) return;
+  const closed = once(server, "close");
+  server.close();
+  await closed;
+});
+
+test("Express serves the public app and admin entry point", async () => {
+  const [home, admin] = await Promise.all([
+    fetch(origin),
+    fetch(`${origin}/admin`),
+  ]);
+  assert.equal(home.status, 200);
+  assert.equal(admin.status, 200);
+  assert.match(await admin.text(), /admin-root/);
+});
+
+test("Express exposes config without secrets and rejects cross-origin ideas", async () => {
+  const config = await fetch(`${origin}/api/config`);
+  assert.equal(config.status, 200);
+  assert.equal((await config.json()).direct, false);
+
+  const rejected = await fetch(`${origin}/api/ideas`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: "https://attacker.example",
+    },
+    body: "{}",
+  });
+  assert.equal(rejected.status, 403);
+});
+
+test("Express validates same-origin idea submissions before external requests", async () => {
+  const response = await fetch(`${origin}/api/ideas`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+    },
+    body: JSON.stringify({ dept: "Otro" }),
+  });
+  assert.equal(response.status, 400);
+});

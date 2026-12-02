@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Banco de ideas - Unova</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <nav>
+      <a
+        href="https://www.unifianza.com.co"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><img src="/logo.png" alt="Unifianza" /></a
+      ><span class="divider"></span
+      ><img class="unova" src="/unova.png" alt="Unova" />
+      <div class="links">
+        <a href="#inicio">Inicio</a><a href="#indicadores">Indicadores</a
+        ><a href="#enviar" class="navbtn">＋ Proponer idea</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <small class="crumb">Unova　/　<b>Banco de ideas</b></small>
+    <section class="hero" id="inicio">
+      <div class="copy">
+        <small><i></i> INNOVACIÓN UNIFIANZA</small>
+        <h1>Banco de <em>ideas.</em></h1>
+        <p>
+          Un espacio para transformar tus propuestas en mejoras para Unifianza.
+        </p>
+        <div class="controls">
+          <button id="prev" aria-label="Anterior">‹</button
+          ><button id="next" aria-label="Siguiente">›</button
+          ><button id="autoplay" aria-label="Pausar carrusel">Ⅱ</button
+          ><span id="count">01 / 03</span>
+        </div>
+      </div>
+      <img
+        class="city"
+        src="/city.svg"
+        alt="Ilustración arquitectónica de edificios en perspectiva"
+      />
+    </section>
+    <section id="indicadores">
+      <small class="eyeline">PANEL DE INNOVACIÓN</small>
+      <div class="row">
+        <h2>Indicadores del banco</h2>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+    <aside>
+      <div class="bulb">✧</div>
+      <div>
+        <h3>¿Tienes una idea?</h3>
+        <p>Cuéntanos qué cambiarías en tu día a día.</p>
+      </div>
+      <a href="#enviar">Compartir mi idea</a>
+    </aside>
+    <section class="formbox" id="enviar">
+      <small class="eyeline">PARTICIPA</small>
+      <h2>Envía tu idea</h2>
+      <form>
+        <label
+          >Departamento<select name="dept" required>
+            <option value="">Selecciona tu departamento</option>
+          </select></label
+        ><label
+          >Nombre<input
+            name="author"
+            required
+            maxlength="100"
+            placeholder="Tu nombre completo" /></label
+        ><label class="wide"
+          >Título de la idea<input
+            name="title"
+            required
+            maxlength="140"
+            placeholder="Resume tu propuesta en una frase" /></label
+        ><label class="wide"
+          >Tu idea<textarea
+            name="idea"
+            required
+            maxlength="3000"
+            placeholder="¿Qué mejorarías y cómo ayudaría a tu equipo?"
+          ></textarea></label
+        ><button id="submit">Preparar correo</button>
+        <div role="status" id="status"></div>
+      </form>
+    </section>
+  </main>
+  <footer>
+    Unifianza　 |　 Unova
+    <span><a href="/admin">Centro de administración</a>　·　Departamento de Innovación</span>
+  </footer>
+  <script src="/app.js"></script>
+</html>
