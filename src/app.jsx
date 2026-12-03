@@ -119,6 +119,7 @@ function AdminApp() {
   const [loadingIdeas, setLoadingIdeas] = useState(false);
   const [savingId, setSavingId] = useState("");
   const [filter, setFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [today] = useState(() => dateInBogota(new Date()));
   const [range, setRange] = useState(() => {
@@ -178,7 +179,7 @@ function AdminApp() {
     const [listResult, ...countResults] = await Promise.all([
       client
         .from("ideas")
-        .select("id, dept, author, title, idea, status, created_at")
+        .select("id, dept, author_dept, author, title, idea, status, created_at")
         .order("created_at", { ascending: false })
         .limit(500),
       ...statuses.map(([status]) =>
@@ -323,12 +324,14 @@ function AdminApp() {
   const visibleIdeas = ideas.filter((item) => {
     const matchesStatus = filter === "all" || item.status === filter;
     const query = search.trim().toLowerCase();
+    const matchesDepartment =
+      departmentFilter === "all" || item.dept === departmentFilter;
     const matchesSearch =
       !query ||
-      [item.title, item.author, item.dept, item.idea].some((value) =>
-        value.toLowerCase().includes(query),
-      );
-    return matchesStatus && matchesSearch;
+      [item.title, item.author, item.author_dept, item.dept, item.idea]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(query));
+    return matchesStatus && matchesDepartment && matchesSearch;
   });
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 
@@ -455,7 +458,7 @@ function AdminApp() {
             </section>
             <section className="admin-chart-panel" aria-labelledby="department-chart-heading">
               <div className="admin-chart-heading">
-                <h3 id="department-chart-heading">Propuestas por departamento</h3>
+                <h3 id="department-chart-heading">Propuestas por departamento asignado</h3>
               </div>
               {loadingAnalytics ? (
                 <p className="admin-chart-empty">Cargando distribución…</p>
@@ -479,7 +482,21 @@ function AdminApp() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
-              <select aria-label="Filtrar por estado" value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <select
+                aria-label="Filtrar por departamento asignado"
+                value={departmentFilter}
+                onChange={(event) => setDepartmentFilter(event.target.value)}
+              >
+                <option value="all">Todos los departamentos</option>
+                {departments.map((department) => (
+                  <option key={department} value={department}>{department}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Filtrar por estado"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+              >
                 <option value="all">Todos los estados</option>
                 {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
@@ -493,7 +510,14 @@ function AdminApp() {
             <div className="admin-table-wrap">
               <table>
                 <thead>
-                  <tr><th>Idea</th><th>Colaborador</th><th>Departamento</th><th>Fecha</th><th>Estado</th></tr>
+                  <tr>
+                    <th>Idea</th>
+                    <th>Colaborador</th>
+                    <th>Departamento de origen</th>
+                    <th>Departamento asignado</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {visibleIdeas.map((item) => (
@@ -503,6 +527,7 @@ function AdminApp() {
                         <details><summary>Ver propuesta</summary><p>{item.idea}</p></details>
                       </td>
                       <td>{item.author}</td>
+                      <td>{item.author_dept || "No especificado"}</td>
                       <td>{item.dept}</td>
                       <td>{new Date(item.created_at).toLocaleDateString("es-CO")}</td>
                       <td>
@@ -772,12 +797,28 @@ if (location.pathname.startsWith("/admin")) {
   document.addEventListener("visibilitychange", restartCarousel);
   motionPreference.addEventListener("change", (event) => { paused = event.matches; restartCarousel(); });
   restartCarousel();
-  for (const department of departments) {
-    $("select[name=dept]").add(new Option(department, department));
+  for (const selector of ['select[name="authorDept"]', 'select[name="dept"]']) {
+    for (const department of departments) {
+      $(selector).add(new Option(department, department));
+    }
   }
+  const sameDepartment = $("#same-department");
+  const targetDepartment = $('select[name="dept"]');
+  const targetDepartmentField = $("#assigned-department-field");
+  function syncTargetDepartment() {
+    targetDepartmentField.hidden = sameDepartment.checked;
+    targetDepartment.disabled = sameDepartment.checked;
+    targetDepartment.required = !sameDepartment.checked;
+    if (sameDepartment.checked) targetDepartment.value = "";
+  }
+  sameDepartment.addEventListener("change", syncTargetDepartment);
+  syncTargetDepartment();
   $("#idea-form").onsubmit = async (event) => {
     event.preventDefault();
-    const data = Object.fromEntries([...new FormData(event.target)].map(([key, value]) => [key, value.trim()]));
+    const data = Object.fromEntries(
+      [...new FormData(event.target)].map(([key, value]) => [key, value.trim()]),
+    );
+    data.dept = sameDepartment.checked ? data.authorDept : data.dept;
     if (Object.values(data).some((value) => !value)) {
       $("#status").textContent = "Completa todos los campos antes de continuar.";
       return;
@@ -785,7 +826,9 @@ if (location.pathname.startsWith("/admin")) {
     if (!direct) {
       location.href = "mailto:anton.patrignani@unifianza.com.co,olga.angarita@unifianza.com.co?subject=" +
         encodeURIComponent("[Unova] " + data.title) + "&body=" +
-        encodeURIComponent(data.author + " · " + data.dept + "\n\n" + data.idea);
+        encodeURIComponent(
+          `${data.author} · ${data.authorDept}\nDepartamento asignado: ${data.dept}\n\n${data.idea}`,
+        );
       $("#status").textContent = "Confirma el envío en tu aplicación de correo. Puedes volver aquí para editar tu propuesta.";
       return;
     }
@@ -802,6 +845,7 @@ if (location.pathname.startsWith("/admin")) {
       const result = await response.json();
       if (!response.ok && !result.saved) throw new Error(result.message || "No pudimos registrar tu idea.");
       event.target.reset();
+      syncTargetDepartment();
       $("#status").textContent = {
         sent: "¡Gracias! Tu idea quedó registrada y enviada a Innovación y TI.",
         failed: "Tu idea quedó registrada, pero no se pudo enviar el correo. El equipo de Innovación puede verla en el panel.",

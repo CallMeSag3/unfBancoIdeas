@@ -129,6 +129,7 @@ export async function getIdeaMetrics(env) {
 }
 
 function validateIdea(data) {
+  const authorDept = data?.authorDept ?? data?.dept;
   return Boolean(
     data &&
       Object.entries(limits).every(
@@ -137,7 +138,8 @@ function validateIdea(data) {
           data[key].trim().length > 0 &&
           data[key].length <= limit,
       ) &&
-      departments.includes(data.dept),
+      departments.includes(data.dept) &&
+      departments.includes(authorDept),
   );
 }
 
@@ -156,6 +158,7 @@ export async function submitIdea(data, env) {
   });
   const submittedIdea = {
     dept: data.dept,
+    authorDept: data.authorDept ?? data.dept,
     author: data.author.trim(),
     title: data.title.trim(),
     idea: data.idea.trim(),
@@ -164,7 +167,11 @@ export async function submitIdea(data, env) {
     method: "POST",
     headers,
     body: JSON.stringify({
-      ...submittedIdea,
+      dept: submittedIdea.dept,
+      author_dept: submittedIdea.authorDept,
+      author: submittedIdea.author,
+      title: submittedIdea.title,
+      idea: submittedIdea.idea,
       status: "pending",
     }),
   });

@@ -16,7 +16,8 @@ function escapeHtml(value) {
 export function createIdeaEmail(data, from) {
   const title = data.title.replace(/[\r\n]+/g, " ");
   const author = escapeHtml(data.author);
-  const department = escapeHtml(data.dept);
+  const authorDepartment = escapeHtml(data.authorDept || data.dept);
+  const targetDepartment = escapeHtml(data.dept);
   const escapedTitle = escapeHtml(title);
   const idea = escapeHtml(data.idea).replace(/\r?\n/g, "<br>");
   const ideaText = data.idea.replace(/\r\n/g, "\n");
@@ -25,7 +26,7 @@ export function createIdeaEmail(data, from) {
     from,
     to: recipients,
     subject: `[Unova] ${title}`,
-    text: `Nueva idea recibida\n\n${title}\n\n${ideaText}\n\nEnviada por ${data.author} · ${data.dept}`,
+    text: `Nueva idea recibida\n\n${title}\n\n${ideaText}\n\nEnviada por ${data.author}\nDepartamento de quien propone: ${data.authorDept || data.dept}\nDepartamento asignado: ${data.dept}`,
     html: `<!doctype html>
 <html lang="es">
   <body style="margin:0;background:#f5f7f8;font-family:Arial,Helvetica,sans-serif;color:#19354d">
@@ -42,7 +43,9 @@ export function createIdeaEmail(data, from) {
             <p style="margin:0 0 5px;color:#6b7b84;font-size:12px">PROPUESTA</p>
             <p style="margin:0;color:#304b5b;font-size:15px;line-height:24px">${idea}</p>
             <hr style="margin:24px 0;border:0;border-top:1px solid #e2e8eb">
-            <p style="margin:0;color:#536978;font-size:14px;line-height:22px">Enviada por ${author} · ${department}</p>
+            <p style="margin:0;color:#536978;font-size:14px;line-height:22px">Enviada por ${author}</p>
+            <p style="margin:5px 0 0;color:#536978;font-size:14px;line-height:22px">Departamento de quien propone: ${authorDepartment}</p>
+            <p style="margin:5px 0 0;color:#536978;font-size:14px;line-height:22px">Departamento asignado: ${targetDepartment}</p>
           </td></tr>
         </table>
       </td></tr>

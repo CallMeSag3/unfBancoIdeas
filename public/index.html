@@ -117,8 +117,8 @@
       <h2>Envía tu idea</h2>
       <form id="idea-form">
         <label
-          >Departamento<select name="dept" required>
-            <option value="">Selecciona tu departamento</option>
+          >Departamento en el que trabajas<select name="authorDept" required>
+            <option value="">Selecciona el departamento en el que trabajas</option>
           </select></label
         ><label
           >Nombre<input
@@ -126,6 +126,13 @@
             required
             maxlength="100"
             placeholder="Tu nombre completo" /></label
+        ><label class="wide department-checkbox"
+          ><input id="same-department" type="checkbox" checked />
+          <span>La propuesta es para mi departamento</span></label
+        ><label id="assigned-department-field" class="wide" hidden
+          >Departamento al que va asignada<select name="dept" required disabled>
+            <option value="">Selecciona el departamento destinatario</option>
+          </select></label
         ><label class="wide"
           >Título de la idea<input
             name="title"

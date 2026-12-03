@@ -15,6 +15,7 @@ const env = {
 };
 const idea = {
   dept: "TI",
+  authorDept: "Finanzas",
   author: "Ana Pérez",
   title: "Automatizar una tarea",
   idea: "Propongo automatizar este proceso.",
@@ -118,6 +119,13 @@ test("rejects invalid departments without making external requests", async (t) =
   const result = await submitIdea({ ...idea, dept: "Otro" }, env);
   assert.equal(result.status, 400);
   assert.equal(result.saved, false);
+
+  const invalidAuthorDepartment = await submitIdea(
+    { ...idea, authorDept: "Otro" },
+    env,
+  );
+  assert.equal(invalidAuthorDepartment.status, 400);
+  assert.equal(invalidAuthorDepartment.saved, false);
 });
 
 test("saves ideas and skips email when SMTP2GO is not configured", async (t) => {
@@ -135,7 +143,14 @@ test("saves ideas and skips email when SMTP2GO is not configured", async (t) => 
   assert.match(requests[0].url, /\/rest\/v1\/ideas$/);
   assert.equal(requests[0].options.headers.apikey, env.SUPABASE_SECRET_KEY);
   assert.equal(requests[0].options.headers.Authorization, undefined);
-  assert.equal(JSON.parse(requests[0].options.body).status, "pending");
+  assert.deepEqual(JSON.parse(requests[0].options.body), {
+    dept: "TI",
+    author_dept: "Finanzas",
+    author: "Ana Pérez",
+    title: "Automatizar una tarea",
+    idea: "Propongo automatizar este proceso.",
+    status: "pending",
+  });
 });
 
 test("supports the legacy Supabase keys while migrating", async (t) => {
@@ -196,6 +211,8 @@ test("saves first, then sends a branded notification through SMTP2GO", async (t)
   assert.equal(message.fastaccept, false);
   assert.match(message.html_body, /Nueva idea recibida/);
   assert.match(message.text_body, /Nueva idea recibida/);
+  assert.match(message.text_body, /Departamento de quien propone: Finanzas/);
+  assert.match(message.text_body, /Departamento asignado: TI/);
 });
 
 test("keeps a saved idea if SMTP2GO rejects the notification", async (t) => {

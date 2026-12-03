@@ -48,17 +48,18 @@ atiende las rutas `/api/*`.
 2. En **Project Settings → Environment Variables**, añade estas variables al
    entorno **Production**:
 
-   | Variable | Uso | Exposición |
-   | --- | --- | --- |
-   | `SUPABASE_URL` | URL del proyecto Supabase | Servidor y cliente |
-   | `SUPABASE_PUBLISHABLE_KEY` | Clave pública de Supabase | Cliente |
-   | `SUPABASE_SECRET_KEY` | Guardar ideas y consultar conteos | Solo servidor |
-   | `SMTP2GO_API_KEY` | Enviar notificaciones de propuestas por la API | Solo servidor |
-   | `SMTP2GO_FROM` | Remitente verificado de las notificaciones | Solo servidor |
+   | Variable                   | Uso                                            | Exposición         |
+   | -------------------------- | ---------------------------------------------- | ------------------ |
+   | `SUPABASE_URL`             | URL del proyecto Supabase                      | Servidor y cliente |
+   | `SUPABASE_PUBLISHABLE_KEY` | Clave pública de Supabase                      | Cliente            |
+   | `SUPABASE_SECRET_KEY`      | Guardar ideas y consultar conteos              | Solo servidor      |
+   | `SMTP2GO_API_KEY`          | Enviar notificaciones de propuestas por la API | Solo servidor      |
+   | `SMTP2GO_FROM`             | Remitente verificado de las notificaciones     | Solo servidor      |
 
    No incluyas `SUPABASE_SECRET_KEY` ni `SMTP2GO_API_KEY` en el bundle ni en
    variables con prefijo `NEXT_PUBLIC_`. Para Preview, usa credenciales de un
    proyecto de pruebas, no las de producción.
+
 3. Despliega. Vercel ejecuta `npm run build` y genera `public/app.js`.
 4. Las notificaciones de ideas se envían a los destinatarios configurados en
    `src/email.mjs`. Actualízalos ahí si cambia el grupo que debe recibirlas y
@@ -91,6 +92,11 @@ también `Site URL` y `Redirect URLs` en Supabase.
 - Las propuestas se guardan en la tabla `public.ideas`. La API valida el
   departamento y los tamaños de los campos, limita el cuerpo de la solicitud a
   20 KB y guarda la propuesta antes de enviar el correo.
+- El formulario registra `author_dept` como el departamento de quien propone y
+  `dept` como el departamento asignado. El checkbox de destino propio viene
+  activado; si se desmarca, se debe seleccionar otro departamento. La migración
+  `20261203192700_idea_departments.sql` completa el nuevo campo para ideas ya
+  existentes.
 - Si SMTP2GO rechaza una notificación, la propuesta permanece guardada y la
   interfaz indica que el correo falló.
 - `SMTP2GO_API_KEY` se usa para los avisos de nuevas ideas enviados por la API;
@@ -98,7 +104,8 @@ también `Site URL` y `Redirect URLs` en Supabase.
 - Los indicadores de la portada devuelven únicamente conteos agregados. El
   panel consulta las ideas respetando RLS y muestra hasta 500 registros; sus
   gráficos permiten filtrar hasta 366 días y agrupan fechas en la zona horaria
-  de Colombia.
+  de Colombia. El gráfico por departamento y el filtro de la lista usan el
+  departamento asignado (`dept`).
 - Si faltan las credenciales de servidor necesarias para guardar propuestas,
   la aplicación puede ofrecer el envío manual por correo. No consideres ese
   modo una configuración válida de producción: verifica que las variables

@@ -30,8 +30,16 @@ test("Express serves the public app and admin entry point", async () => {
   const [homeHtml, adminHtml] = await Promise.all([home.text(), admin.text()]);
   assert.match(adminHtml, /admin-root/);
   assert.match(homeHtml, /href="\/unovaStar\.ico"/);
+  assert.match(homeHtml, /name="authorDept"/);
+  assert.match(homeHtml, /id="same-department" type="checkbox" checked/);
+  assert.match(homeHtml, /id="assigned-department-field" class="wide" hidden/);
   assert.match(adminHtml, /href="\/unovaStar\.ico"/);
   assert.equal(favicon.status, 200);
+
+  const frontend = await fetch(`${origin}/app.js`).then((response) => response.text());
+  assert.match(frontend, /Filtrar por departamento asignado/);
+  assert.match(frontend, /Propuestas por departamento asignado/);
+  assert.match(frontend, /Departamento de origen/);
 });
 
 test("Express exposes public config and requires a session for private endpoints", async () => {

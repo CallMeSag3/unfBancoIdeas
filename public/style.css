@@ -377,6 +377,19 @@ textarea {
 textarea {
   min-height: 110px;
 }
+.department-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.department-checkbox input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: #215b40;
+}
 .wide,
 #status {
   grid-column: 1/-1;
