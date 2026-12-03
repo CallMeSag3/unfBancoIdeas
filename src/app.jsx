@@ -410,7 +410,6 @@ function AdminApp() {
           <div className="admin-analytics-heading">
             <div>
               <h2 id="analytics-heading">Análisis de propuestas</h2>
-              <p>Compara la actividad diaria y la participación por departamento.</p>
             </div>
             <form className="admin-date-range" onSubmit={applyAnalyticsRange}>
               <label>
@@ -440,14 +439,13 @@ function AdminApp() {
             </form>
           </div>
           <p className="admin-range-caption">
-            Rango aplicado: {range.from} a {range.to} · máximo 366 días
+            Rango aplicado: {range.from} a {range.to} / máximo 366 días
           </p>
           {analyticsError && <p className="admin-error admin-notice" role="alert">{analyticsError}</p>}
           <div className="admin-analytics-grid">
             <section className="admin-chart-panel" aria-labelledby="daily-chart-heading">
               <div className="admin-chart-heading">
                 <h3 id="daily-chart-heading">Propuestas creadas por día</h3>
-                <span>Fecha de creación</span>
               </div>
               {loadingAnalytics ? (
                 <p className="admin-chart-empty">Cargando actividad…</p>
@@ -458,7 +456,6 @@ function AdminApp() {
             <section className="admin-chart-panel" aria-labelledby="department-chart-heading">
               <div className="admin-chart-heading">
                 <h3 id="department-chart-heading">Propuestas por departamento</h3>
-                <span>Distribución en el rango</span>
               </div>
               {loadingAnalytics ? (
                 <p className="admin-chart-empty">Cargando distribución…</p>
@@ -533,6 +530,168 @@ function AdminApp() {
 if (location.pathname.startsWith("/admin")) {
   createRoot(document.querySelector("#admin-root")).render(<AdminApp />);
 } else {
+  let publicClient;
+  let publicAppStarted = false;
+  let accessEmail = "";
+
+  function setAccessStatus(message, isError = false) {
+    const status = $("#access-status");
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+  }
+
+  function isUnifianzaEmail(email) {
+    return typeof email === "string" &&
+      /^[^@\s]+@unifianza\.com\.co$/i.test(email.trim());
+  }
+
+  function handlePublicSession(session) {
+    const user = session?.user;
+    if (!user) {
+      $("#site-content").hidden = true;
+      $("#access-gate").hidden = false;
+      $("#employee-email").textContent = "";
+      return;
+    }
+
+    if (!isUnifianzaEmail(user.email) || !user.email_confirmed_at) {
+      $("#site-content").hidden = true;
+      $("#access-gate").hidden = false;
+      setAccessStatus("Solo puedes ingresar con un correo corporativo verificado de Unifianza.", true);
+      void publicClient.auth.signOut();
+      return;
+    }
+
+    $("#access-gate").hidden = true;
+    $("#site-content").hidden = false;
+    $("#employee-email").textContent = user.email;
+    setAccessStatus("");
+    if (!publicAppStarted) {
+      publicAppStarted = true;
+      initializePublicApp();
+    }
+  }
+
+  async function sendAccessCode(event, button = $("#access-send-code")) {
+    event?.preventDefault();
+    const email = ($("#access-email").value || "").trim().toLowerCase();
+    if (!isUnifianzaEmail(email)) {
+      setAccessStatus("Ingresa un correo válido terminado en @unifianza.com.co.", true);
+      return;
+    }
+
+    button.disabled = true;
+    setAccessStatus("");
+    try {
+      const { error } = await publicClient.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
+      if (error) throw error;
+      accessEmail = email;
+      $("#access-email-hint").textContent = `Enviamos un código a ${email}.`;
+      $("#access-email-form").hidden = true;
+      $("#access-code-form").hidden = false;
+      $("#access-resend-code").hidden = false;
+      $("#access-change-email").hidden = false;
+      $("#access-code").value = "";
+      $("#access-code").focus();
+      setAccessStatus("Revisa también la carpeta de correo no deseado.");
+    } catch (error) {
+      setAccessStatus(error.message || "No se pudo enviar el código. Inténtalo de nuevo.", true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function verifyAccessCode(event) {
+    event.preventDefault();
+    const token = $("#access-code").value.trim();
+    if (!/^\d{6}$/.test(token)) {
+      setAccessStatus("Ingresa el código de seis dígitos que recibiste.", true);
+      return;
+    }
+
+    const button = $("#access-verify-code");
+    button.disabled = true;
+    setAccessStatus("");
+    try {
+      const { data, error } = await publicClient.auth.verifyOtp({
+        email: accessEmail,
+        token,
+        type: "email",
+      });
+      if (error) throw error;
+      if (!data.session) throw new Error("No se pudo iniciar la sesión. Solicita un nuevo código.");
+      handlePublicSession(data.session);
+    } catch (error) {
+      setAccessStatus(error.message || "El código no es válido. Revísalo e inténtalo de nuevo.", true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function getEmployeeHeaders() {
+    const { data, error } = await publicClient.auth.getSession();
+    if (error) throw error;
+    if (!data.session?.access_token) {
+      throw new Error("Tu sesión expiró. Vuelve a ingresar con tu correo corporativo.");
+    }
+    return { Authorization: `Bearer ${data.session.access_token}` };
+  }
+
+  $("#access-email-form").addEventListener("submit", sendAccessCode);
+  $("#access-code-form").addEventListener("submit", verifyAccessCode);
+  $("#access-resend-code").addEventListener("click", () => {
+    void sendAccessCode(undefined, $("#access-resend-code"));
+  });
+  $("#access-change-email").addEventListener("click", () => {
+    $("#access-code-form").hidden = true;
+    $("#access-resend-code").hidden = true;
+    $("#access-change-email").hidden = true;
+    $("#access-email-form").hidden = false;
+    $("#access-email").focus();
+    setAccessStatus("");
+  });
+  $("#signout").addEventListener("click", async () => {
+    const button = $("#signout");
+    button.disabled = true;
+    const { error } = await publicClient.auth.signOut();
+    if (error) {
+      setAccessStatus(error.message || "No se pudo cerrar la sesión.", true);
+      button.disabled = false;
+      return;
+    }
+    $("#access-email-form").hidden = false;
+    $("#access-code-form").hidden = true;
+    $("#access-resend-code").hidden = true;
+    $("#access-change-email").hidden = true;
+    $("#access-email").value = "";
+    $("#access-code").value = "";
+  });
+
+  async function initializePublicAccess() {
+    try {
+      const response = await fetch("/api/config", { cache: "no-store" });
+      if (!response.ok) throw new Error("No se pudo cargar la configuración de acceso.");
+      const config = await response.json();
+      if (!config.supabase?.url || !config.supabase?.publishableKey) {
+        throw new Error("El acceso corporativo aún no está configurado.");
+      }
+      publicClient = createClient(config.supabase.url, config.supabase.publishableKey);
+      publicClient.auth.onAuthStateChange((_event, session) => {
+        handlePublicSession(session);
+      });
+      const { data, error } = await publicClient.auth.getSession();
+      if (error) throw error;
+      handlePublicSession(data.session);
+    } catch (error) {
+      setAccessStatus(error.message || "No se pudo iniciar el acceso corporativo.", true);
+      $("#access-send-code").disabled = true;
+    }
+  }
+
+  function initializePublicApp() {
   const labels = ["Ideas recibidas", "En revisión", "Iniciativas aprobadas", "En desarrollo"];
   const metricKeys = ["total", "pending", "accepted", "inDevelopment"];
   const icons = [
@@ -555,9 +714,13 @@ if (location.pathname.startsWith("/admin")) {
     )));
   }
   render();
+  const canRefreshMetrics = () => !document.hidden && !$("#site-content").hidden;
   async function refreshMetrics() {
     try {
-      const response = await fetch("/api/metrics", { cache: "no-store" });
+      const response = await fetch("/api/metrics", {
+        cache: "no-store",
+        headers: await getEmployeeHeaders(),
+      });
       if (!response.ok) throw new Error("No se pudieron cargar los indicadores.");
       render(await response.json());
     } catch (cause) {
@@ -567,10 +730,10 @@ if (location.pathname.startsWith("/admin")) {
   }
   refreshMetrics();
   setInterval(() => {
-    if (!document.hidden) refreshMetrics();
+    if (canRefreshMetrics()) refreshMetrics();
   }, 30000);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshMetrics();
+    if (canRefreshMetrics()) refreshMetrics();
   });
 
   let direct = false;
@@ -588,7 +751,7 @@ if (location.pathname.startsWith("/admin")) {
   function move(step) {
     slide = (slide + step + 3) % 3;
     const [first, second, copy] = slides[slide];
-    $("h1").replaceChildren(first + " ", Object.assign(document.createElement("em"), { textContent: second }));
+    $("#site-content h1").replaceChildren(first + " ", Object.assign(document.createElement("em"), { textContent: second }));
     $(".copy p").textContent = copy;
     $("#count").textContent = `0${slide + 1} / 03`;
   }
@@ -612,7 +775,7 @@ if (location.pathname.startsWith("/admin")) {
   for (const department of departments) {
     $("select[name=dept]").add(new Option(department, department));
   }
-  $("form").onsubmit = async (event) => {
+  $("#idea-form").onsubmit = async (event) => {
     event.preventDefault();
     const data = Object.fromEntries([...new FormData(event.target)].map(([key, value]) => [key, value.trim()]));
     if (Object.values(data).some((value) => !value)) {
@@ -630,7 +793,10 @@ if (location.pathname.startsWith("/admin")) {
     try {
       const response = await fetch("/api/ideas", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...await getEmployeeHeaders(),
+        },
         body: JSON.stringify(data),
       });
       const result = await response.json();
@@ -648,4 +814,7 @@ if (location.pathname.startsWith("/admin")) {
       $("#submit").disabled = false;
     }
   };
+  }
+
+  initializePublicAccess();
 }

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { config, getIdeaMetrics, submitIdea } from "../src/api.mjs";
+import {
+  config,
+  getIdeaMetrics,
+  submitIdea,
+  verifyEmployeeAccess,
+} from "../src/api.mjs";
 import { createIdeaEmail } from "../src/email.mjs";
 
 const env = {
@@ -23,6 +28,48 @@ test("public configuration exposes only the Supabase publishable key", () => {
     publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
   });
   assert.equal(JSON.stringify(result).includes(env.SUPABASE_SECRET_KEY), false);
+});
+
+test("requires a confirmed Unifianza email for employee access", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  const users = [
+    { email: "empleado@unifianza.com.co", email_confirmed_at: "2026-12-03T00:00:00Z" },
+    { email: "empleado@gmail.com", email_confirmed_at: "2026-12-03T00:00:00Z" },
+    { email: "empleado@unifianza.com.co", email_confirmed_at: null },
+  ];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url: String(url), options });
+    return new Response(JSON.stringify(users[requests.length - 1]), { status: 200 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const allowed = await verifyEmployeeAccess("Bearer valid-session-token", env);
+  assert.deepEqual(allowed, { allowed: true, email: "empleado@unifianza.com.co" });
+  assert.equal(requests[0].url, `${env.SUPABASE_URL}/auth/v1/user`);
+  assert.equal(requests[0].options.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(
+    requests[0].options.headers.Authorization,
+    "Bearer valid-session-token",
+  );
+
+  const rejected = await verifyEmployeeAccess("Bearer another-session-token", env);
+  assert.equal(rejected.allowed, false);
+  assert.equal(rejected.status, 403);
+
+  const unconfirmed = await verifyEmployeeAccess("Bearer unconfirmed-session-token", env);
+  assert.equal(unconfirmed.allowed, false);
+  assert.equal(unconfirmed.status, 403);
+});
+
+test("requires a bearer token before contacting Supabase Auth", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => assert.fail("Missing tokens must not call Supabase");
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const result = await verifyEmployeeAccess(undefined, env);
+  assert.equal(result.allowed, false);
+  assert.equal(result.status, 401);
 });
 
 test("returns exact aggregate counts without exposing idea rows or the secret key", async (t) => {

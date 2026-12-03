@@ -8,6 +8,54 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+  <section id="access-gate" class="access-gate" aria-labelledby="access-title">
+    <div class="access-card">
+      <div class="access-brand">
+        <img src="/logo.png" alt="Unifianza" />
+        <span></span>
+        <img src="/unova.png" alt="Unova" />
+      </div>
+      <small class="eyeline">ACCESO PARA COLABORADORES</small>
+      <h1 id="access-title">Bienvenido a <em>Unova.</em></h1>
+      <p>Ingresa tu correo corporativo. Te enviaremos un código de verificación.</p>
+      <form id="access-email-form" novalidate>
+        <label for="access-email">Correo de Unifianza</label>
+        <input
+          id="access-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          placeholder="nombre@unifianza.com.co"
+        />
+        <button id="access-send-code" type="submit">Enviar código</button>
+      </form>
+      <form id="access-code-form" hidden novalidate>
+        <p id="access-email-hint"></p>
+        <label for="access-code">Código de verificación</label>
+        <input
+          id="access-code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          required
+          placeholder="000000"
+        />
+        <button id="access-verify-code" type="submit">Verificar y continuar</button>
+      </form>
+      <button id="access-resend-code" class="access-text-button" type="button" hidden>
+        Reenviar código
+      </button>
+      <button id="access-change-email" class="access-text-button" type="button" hidden>
+        Usar otro correo
+      </button>
+      <small id="access-status" class="access-status" role="status" aria-live="polite"></small>
+    </div>
+  </section>
+  <div id="site-content" hidden>
   <header>
     <nav>
       <a
@@ -20,6 +68,8 @@
       <div class="links">
         <a href="#inicio">Inicio</a><a href="#indicadores">Indicadores</a
         ><a href="#enviar" class="navbtn">＋ Proponer idea</a>
+        <span id="employee-email" class="employee-email"></span>
+        <button id="signout" class="signout" type="button">Salir</button>
       </div>
     </nav>
   </header>
@@ -64,7 +114,7 @@
     <section class="formbox" id="enviar">
       <small class="eyeline">PARTICIPA</small>
       <h2>Envía tu idea</h2>
-      <form>
+      <form id="idea-form">
         <label
           >Departamento<select name="dept" required>
             <option value="">Selecciona tu departamento</option>
@@ -97,6 +147,7 @@
     Unifianza　 |　 Unova
     <span><a href="/admin">Centro de administración</a>　·　Departamento de Innovación</span>
   </footer>
+  </div>
   <script src="/app.js"></script>
   </body>
 </html>

@@ -11,26 +11,34 @@ disponible en `/admin`.
    URLs limpias y cabeceras de seguridad. No configures un `outputDirectory`:
    Vercel detecta `app.mjs`, sirve `public/` por CDN (incluido `/admin` desde
    `public/admin.html`) y Express resuelve `/api/config` y `/api/ideas`.
-2. Ejecuta, en orden, las migraciones de `supabase/migrations/` en el SQL Editor
-   de Supabase. La migración de métricas concede al rol del servidor permiso de
-   lectura únicamente sobre `id` y `status`, necesarios para contar y agrupar
-   las ideas sin exponerlas.
-3. En Supabase → Authentication → URL Configuration, configura `Site URL` como
+2. Ejecuta, en orden, todas las migraciones de `supabase/migrations/` en el SQL
+   Editor de Supabase. Esto incluye la función que restringe nuevas cuentas al
+   dominio corporativo y los permisos de métricas.
+3. En Supabase → Authentication → Hooks → Before User Created, activa el hook
+   `public.hook_restrict_unifianza_signups`. Así Supabase rechaza registros de
+   otros dominios incluso si alguien evita el formulario web.
+4. En Supabase → Authentication → URL Configuration, configura `Site URL` como
    `https://unf-banco-ideas.vercel.app` y agrega
-   `https://unf-banco-ideas.vercel.app/admin` a `Redirect URLs`. Conserva
-   `http://localhost:3000/**` únicamente si necesitas autenticación en local.
-   Después, desactiva el registro público e invita únicamente a
-   `anton.patrignani@unifianza.com.co` y `olga.angarita@unifianza.com.co`.
-4. En Vercel → Project Settings → Environment Variables, define
+   `https://unf-banco-ideas.vercel.app/**` a `Redirect URLs`. Conserva
+   `http://localhost:3000/**` únicamente para pruebas locales.
+5. En Authentication → Sign In / Providers → Email, deja habilitado el registro
+   y la confirmación por correo, y conserva el OTP de seis dígitos. En las
+   plantillas **Magic link or OTP** y **Confirm signup**, incluye `{{ .Token }}`
+   y elimina el enlace si quieres que el acceso sea solo mediante código.
+6. En Authentication → SMTP Settings, configura el SMTP personalizado de
+   SMTP2GO con sus credenciales SMTP y el remitente verificado
+   `anton.patrignani@unifianza.com.co`. La API key `SMTP2GO_API_KEY` usada por
+   las notificaciones de ideas no reemplaza las credenciales SMTP de Auth.
+7. En Vercel → Project Settings → Environment Variables, define
    `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
    `SMTP2GO_API_KEY` y `SMTP2GO_FROM`. Mantén `SUPABASE_SECRET_KEY` y
    `SMTP2GO_API_KEY` como secretos privados del servidor; no los incluyas en el
    bundle ni uses prefijos `NEXT_PUBLIC_`. Configura `SMTP2GO_FROM` como
    `anton.patrignani@unifianza.com.co`, el remitente verificado en SMTP2GO.
-5. Crea una API Key en SMTP2GO → Settings → API Keys y añádela a Vercel como
+8. Crea una API Key en SMTP2GO → Settings → API Keys y añádela a Vercel como
    `SMTP2GO_API_KEY`. No se requiere acceso a DNS para este remitente individual
    ya verificado; conserva en SMTP2GO la verificación activa de la dirección.
-6. El sitio de producción está en
+9. El sitio de producción está en
    `https://unf-banco-ideas.vercel.app`. Si cambias el dominio en Vercel,
    actualiza también `Site URL` y `Redirect URLs` en Supabase Auth.
 
@@ -53,6 +61,12 @@ notificación para que el envío fallido no se confunda con una idea perdida.
 ## Acceso y datos
 
 - El navegador solo recibe `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`.
+- La portada solicita un código OTP y solo muestra el banco tras verificar una
+  cuenta confirmada de `@unifianza.com.co`. El servidor vuelve a validar el
+  token con Supabase Auth antes de permitir métricas o registrar una idea.
+- La interfaz estática se entrega desde Vercel; el control del navegador no
+  oculta el HTML/JS descargable. No se incluyen datos sensibles en esos
+  archivos, y las operaciones/API sí requieren una sesión corporativa válida.
 - El servidor usa la clave de servicio para insertar ideas y consultar solo las
   columnas `id` y `status` para los conteos agregados de la página principal; no
   devuelve ideas ni la clave secreta al navegador. RLS limita la lectura y
@@ -62,13 +76,17 @@ notificación para que el envío fallido no se confunda con una idea perdida.
   departamento y longitudes antes de guardarlas.
 - Antes de producción, configura un límite de frecuencia para `POST /api/ideas`
   en Vercel Firewall u otro control perimetral.
+- Configura límites de frecuencia en Supabase Auth y SMTP2GO para el envío de
+  códigos. El CAPTCHA requiere elegir un proveedor y pasar su token desde el
+  cliente antes de habilitarlo en Supabase. El SMTP predeterminado de Supabase
+  no está habilitado para entregar a todos los colaboradores.
 - El panel muestra los totales exactos por estado y las 500 ideas más recientes.
 - El panel incluye propuestas por día y por departamento, con un rango de fechas
   de hasta 366 días; las fechas se agrupan según la zona horaria de Colombia.
   Los gráficos consultan solo `created_at` y `dept` con la sesión autenticada,
   respetando RLS y paginando los resultados.
-- Sin configuración de Supabase, el formulario conserva la alternativa de correo
-  manual mediante la aplicación de correo del usuario.
+- Si Supabase Auth está configurado pero falta la clave de servidor para guardar
+  ideas, el formulario autenticado conserva la alternativa de correo manual.
 
 Variables requeridas para guardar ideas: `SUPABASE_URL`,
 `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La clave publishable es

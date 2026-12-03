@@ -15,6 +15,56 @@ function publishableKey(env) {
   return env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
 }
 
+function isUnifianzaEmail(email) {
+  return typeof email === "string" &&
+    /^[^@\s]+@unifianza\.com\.co$/i.test(email.trim());
+}
+
+export async function verifyEmployeeAccess(authorization, env) {
+  const token = /^Bearer\s+(\S+)$/i.exec(authorization || "")?.[1];
+  if (!token) {
+    return {
+      allowed: false,
+      status: 401,
+      message: "Inicia sesión con tu correo corporativo para continuar.",
+    };
+  }
+  if (!env.SUPABASE_URL || !publishableKey(env)) {
+    return {
+      allowed: false,
+      status: 503,
+      message: "El acceso corporativo no está configurado.",
+    };
+  }
+
+  const response = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/auth/v1/user`, {
+    headers: {
+      apikey: publishableKey(env),
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (response.status === 401 || response.status === 403) {
+    return {
+      allowed: false,
+      status: 401,
+      message: "Tu sesión no es válida o expiró. Vuelve a ingresar.",
+    };
+  }
+  if (!response.ok) {
+    throw new Error(`Supabase user verification failed (${response.status}).`);
+  }
+
+  const user = await response.json();
+  if (!isUnifianzaEmail(user?.email) || !user?.email_confirmed_at) {
+    return {
+      allowed: false,
+      status: 403,
+      message: "El acceso requiere un correo verificado @unifianza.com.co.",
+    };
+  }
+  return { allowed: true, email: user.email.trim().toLowerCase() };
+}
+
 function secretKey(env) {
   return env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
 }

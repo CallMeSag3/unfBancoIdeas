@@ -34,13 +34,23 @@ test("Express serves the public app and admin entry point", async () => {
   assert.equal(favicon.status, 200);
 });
 
-test("Express exposes config without secrets and rejects cross-origin ideas", async () => {
+test("Express exposes public config and requires a session for private endpoints", async () => {
   const config = await fetch(`${origin}/api/config`);
   assert.equal(config.status, 200);
   assert.equal((await config.json()).direct, false);
 
   const metrics = await fetch(`${origin}/api/metrics`);
-  assert.equal(metrics.status, 503);
+  assert.equal(metrics.status, 401);
+
+  const unauthenticated = await fetch(`${origin}/api/ideas`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+    },
+    body: "{}",
+  });
+  assert.equal(unauthenticated.status, 401);
 
   const rejected = await fetch(`${origin}/api/ideas`, {
     method: "POST",
@@ -53,7 +63,7 @@ test("Express exposes config without secrets and rejects cross-origin ideas", as
   assert.equal(rejected.status, 403);
 });
 
-test("Express validates same-origin idea submissions before external requests", async () => {
+test("Express requires an employee session for same-origin idea submissions", async () => {
   const response = await fetch(`${origin}/api/ideas`, {
     method: "POST",
     headers: {
@@ -62,5 +72,5 @@ test("Express validates same-origin idea submissions before external requests", 
     },
     body: JSON.stringify({ dept: "Otro" }),
   });
-  assert.equal(response.status, 400);
+  assert.equal(response.status, 401);
 });

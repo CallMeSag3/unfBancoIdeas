@@ -1,6 +1,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 html {
   scroll-behavior: smooth;
 }
@@ -41,6 +44,107 @@ nav img {
 .unova {
   font-size: 21px;
   color: #245a52;
+}
+.employee-email {
+  color: #536978;
+  font-size: 12px;
+}
+.signout,
+.access-text-button {
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: #215b40;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.access-gate {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 28px 18px;
+  background:
+    radial-gradient(ellipse at 85% 12%, #dcebd4 0, transparent 38%),
+    linear-gradient(145deg, #f6f8fa, #edf3ee);
+}
+.access-card {
+  width: min(100%, 470px);
+  padding: 38px;
+  border: 1px solid #dce3e6;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 16px 42px #173a4d10;
+}
+.access-brand {
+  display: flex;
+  height: 45px;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 36px;
+}
+.access-brand img:first-child {
+  width: 118px;
+}
+.access-brand img:last-child {
+  width: 82px;
+}
+.access-brand img {
+  max-height: 40px;
+  object-fit: contain;
+}
+.access-brand span {
+  height: 28px;
+  border-left: 1px solid #c8d3da;
+}
+.access-card h1 {
+  margin: 12px 0 8px;
+  color: #19354d;
+  font-size: clamp(34px, 7vw, 46px);
+  letter-spacing: -1.6px;
+}
+.access-card h1 em {
+  color: #477952;
+}
+.access-card > p,
+#access-email-hint {
+  color: #5b6f7a;
+  font-size: 14px;
+}
+.access-card form {
+  display: block;
+  margin-top: 24px;
+}
+.access-card label {
+  display: block;
+  margin: 15px 0 7px;
+}
+.access-card input {
+  margin: 0 0 14px;
+}
+.access-card form button {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.access-card form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.access-text-button {
+  margin-top: 12px;
+}
+.access-status {
+  display: block;
+  min-height: 20px;
+  margin-top: 14px;
+  color: #536978;
+  font-size: 13px;
+}
+.access-status.error {
+  color: #a33131;
 }
 .links {
   margin-left: auto;
@@ -301,6 +405,9 @@ button:hover {
   .links {
     gap: 0;
   }
+  .employee-email {
+    display: none;
+  }
   nav {
     gap: 10px;
   }
@@ -349,6 +456,12 @@ button:hover {
   }
   .navbtn {
     padding: 9px;
+  }
+  .signout {
+    padding-left: 10px;
+  }
+  .access-card {
+    padding: 27px 22px;
   }
   .card {
     padding: 14px;

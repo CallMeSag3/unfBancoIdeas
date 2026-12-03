@@ -1,6 +1,6 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { config, getIdeaMetrics, submitIdea } from "./src/api.mjs";
+import { config, getIdeaMetrics, submitIdea, verifyEmployeeAccess } from "./src/api.mjs";
 
 const app = express();
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -16,12 +16,28 @@ app.use((request, response, next) => {
 });
 app.use(express.json({ limit: "20kb", type: "application/json" }));
 
+async function requireEmployee(request, response) {
+  try {
+    const result = await verifyEmployeeAccess(request.get("authorization"), process.env);
+    if (!result.allowed) {
+      response.status(result.status).json({ message: result.message });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Employee access verification failed:", error);
+    response.status(502).json({ message: "No pudimos verificar tu sesión. Inténtalo de nuevo." });
+    return false;
+  }
+}
+
 app.get("/api/config", (request, response) => {
   response.set("Cache-Control", "no-store").json(config(process.env));
 });
 
 app.get("/api/metrics", async (request, response) => {
   response.set("Cache-Control", "no-store");
+  if (!(await requireEmployee(request, response))) return;
   if (!config(process.env).direct) {
     return response.status(503).json({ message: "Los indicadores no están configurados." });
   }
@@ -43,6 +59,7 @@ app.post("/api/ideas", async (request, response) => {
   if (originHost !== request.get("host")) {
     return response.status(403).json({ saved: false, message: "Origen de solicitud no permitido." });
   }
+  if (!(await requireEmployee(request, response))) return;
   try {
     const result = await submitIdea(request.body, process.env);
     return response.status(result.status).json(result);
