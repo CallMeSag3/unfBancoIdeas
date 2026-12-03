@@ -535,7 +535,6 @@ if (location.pathname.startsWith("/admin")) {
 } else {
   const labels = ["Ideas recibidas", "En revisión", "Iniciativas aprobadas", "En desarrollo"];
   const metricKeys = ["total", "pending", "accepted", "inDevelopment"];
-  const details = ["Total de propuestas", "Pendientes de evaluación", "Con aprobación de Innovación", "Ideas en ejecución"];
   const icons = [
     "M3 8l9-5 9 5v10l-9 4-9-4z M3 8l9 5 9-5 M12 13v9",
     "M12 3a9 9 0 1 0 .1 0 M12 7v6l4 2",
@@ -551,7 +550,7 @@ if (location.pathname.startsWith("/admin")) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[index]} /></svg>
         </span>
         <strong>{values?.[metricKeys[index]] ?? "—"}</strong>
-        <b>{label}</b><hr /><small>{details[index]}</small>
+        <b>{label}</b>
       </article>
     )));
   }
@@ -561,7 +560,6 @@ if (location.pathname.startsWith("/admin")) {
       const response = await fetch("/api/metrics", { cache: "no-store" });
       if (!response.ok) throw new Error("No se pudieron cargar los indicadores.");
       render(await response.json());
-      $("#source").textContent = "Indicadores actualizados desde Supabase.";
     } catch (cause) {
       console.error("Could not refresh idea metrics:", cause);
       $("#source").textContent = "No se pudieron actualizar los indicadores. Inténtalo más tarde.";

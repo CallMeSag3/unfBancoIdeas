@@ -155,8 +155,7 @@ h1 em {
   align-items: center;
   justify-content: space-between;
 }
-.row span,
-#source {
+.row span {
   font-size: 12px;
   color: #576e7c;
 }
@@ -202,15 +201,6 @@ h2 {
 .card b {
   font-size: 14px;
   font-weight: 500;
-}
-.card hr {
-  border: 0;
-  border-top: 1px solid #e4ebee;
-  margin: 11px 0;
-}
-.card small {
-  color: #546977;
-  font-size: 12px;
 }
 #source {
   display: block;
