@@ -15,7 +15,6 @@
         <span></span>
         <img src="/unova.png" alt="Unova" />
       </div>
-      <small class="eyeline">ACCESO PARA COLABORADORES</small>
       <h1 id="access-title">Bienvenido a <em>Unova.</em></h1>
       <p>Ingresa tu correo corporativo. Te enviaremos un código de verificación.</p>
       <form id="access-email-form" novalidate>
@@ -46,12 +45,14 @@
         />
         <button id="access-verify-code" type="submit">Verificar y continuar</button>
       </form>
-      <button id="access-resend-code" class="access-text-button" type="button" hidden>
-        Reenviar código
-      </button>
-      <button id="access-change-email" class="access-text-button" type="button" hidden>
-        Usar otro correo
-      </button>
+      <div class="access-code-actions">
+        <button id="access-resend-code" class="access-text-button" type="button" hidden>
+          Reenviar código
+        </button>
+        <button id="access-change-email" class="access-text-button" type="button" hidden>
+          Usar otro correo
+        </button>
+      </div>
       <small id="access-status" class="access-status" role="status" aria-live="polite"></small>
     </div>
   </section>

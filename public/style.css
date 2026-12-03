@@ -134,6 +134,14 @@ nav img {
   opacity: 0.65;
 }
 .access-text-button {
+  margin: 0;
+}
+.access-code-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
   margin-top: 12px;
 }
 .access-status {
