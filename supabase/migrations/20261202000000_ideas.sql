@@ -35,6 +35,7 @@ alter table public.ideas enable row level security;
 revoke all on public.ideas from anon, authenticated;
 grant select on public.ideas to authenticated;
 grant update (status) on public.ideas to authenticated;
+grant select (id, status) on public.ideas to service_role;
 grant insert on public.ideas to service_role;
 
 drop policy if exists "Idea administrators can read ideas" on public.ideas;

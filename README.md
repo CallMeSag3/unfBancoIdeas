@@ -11,8 +11,10 @@ disponible en `/admin`.
    URLs limpias y cabeceras de seguridad. No configures un `outputDirectory`:
    Vercel detecta `app.mjs`, sirve `public/` por CDN (incluido `/admin` desde
    `public/admin.html`) y Express resuelve `/api/config` y `/api/ideas`.
-2. Ejecuta la migración
-   `supabase/migrations/20261202000000_ideas.sql` en el SQL Editor de Supabase.
+2. Ejecuta, en orden, las migraciones de `supabase/migrations/` en el SQL Editor
+   de Supabase. La migración de métricas concede al rol del servidor permiso de
+   lectura únicamente sobre `id` y `status`, necesarios para contar y agrupar
+   las ideas sin exponerlas.
 3. En Supabase → Authentication → URL Configuration, configura `Site URL` como
    `https://unf-banco-ideas.vercel.app` y agrega
    `https://unf-banco-ideas.vercel.app/admin` a `Redirect URLs`. Conserva
@@ -51,11 +53,11 @@ notificación para que el envío fallido no se confunda con una idea perdida.
 ## Acceso y datos
 
 - El navegador solo recibe `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`.
-- El servidor usa la clave de servicio solo para insertar ideas. RLS limita la
-  lectura y actualización a los dos correos autorizados; no hay lectura pública
-  ni permiso administrativo para eliminar ideas. La página principal consulta
-  únicamente conteos agregados a través de `/api/metrics`; no recibe ideas ni la
-  clave secreta.
+- El servidor usa la clave de servicio para insertar ideas y consultar solo las
+  columnas `id` y `status` para los conteos agregados de la página principal; no
+  devuelve ideas ni la clave secreta al navegador. RLS limita la lectura y
+  actualización directa a los dos correos autorizados; no hay lectura pública
+  ni permiso administrativo para eliminar ideas.
 - El servidor limita el cuerpo de solicitudes de ideas a 20 KB y valida
   departamento y longitudes antes de guardarlas.
 - Antes de producción, configura un límite de frecuencia para `POST /api/ideas`
