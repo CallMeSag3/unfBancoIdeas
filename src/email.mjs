@@ -53,24 +53,37 @@ export function createIdeaEmail(data, from) {
 }
 
 export async function sendIdeaEmail(data, env) {
-  if (!env.RESEND_API_KEY || !env.UNOVA_FROM) return "not_configured";
+  if (!env.SMTP2GO_API_KEY || !env.SMTP2GO_FROM) return "not_configured";
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const email = createIdeaEmail(data, env.SMTP2GO_FROM);
+    const response = await fetch("https://api.smtp2go.com/v3/email/send", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(createIdeaEmail(data, env.UNOVA_FROM)),
+      body: JSON.stringify({
+        sender: email.from,
+        to: email.to,
+        subject: email.subject,
+        html_body: email.html,
+        text_body: email.text,
+        fastaccept: false,
+      }),
     });
     if (!response.ok) {
-      console.error("Resend rejected idea notification:", response.status);
+      console.error("SMTP2GO rejected idea notification:", response.status);
+      return "failed";
+    }
+    const result = await response.json();
+    if (result.data?.failed > 0 || result.data?.succeeded !== 1) {
+      console.error("SMTP2GO did not accept idea notification:", response.status);
       return "failed";
     }
     return "sent";
   } catch (error) {
-    console.error("Resend idea notification failed:", error);
+    console.error("SMTP2GO idea notification failed:", error);
     return "failed";
   }
 }

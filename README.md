@@ -13,20 +13,24 @@ disponible en `/admin`.
    `public/admin.html`) y Express resuelve `/api/config` y `/api/ideas`.
 2. Ejecuta la migración
    `supabase/migrations/20261202000000_ideas.sql` en el SQL Editor de Supabase.
-3. Desactiva el registro público de usuarios en Supabase Auth e invita únicamente
-   a `anton.patrignani@unifianza.com.co` y `olga.angarita@unifianza.com.co`.
+3. En Supabase → Authentication → URL Configuration, configura `Site URL` como
+   `https://unf-banco-ideas.vercel.app` y agrega
+   `https://unf-banco-ideas.vercel.app/admin` a `Redirect URLs`. Conserva
+   `http://localhost:3000/**` únicamente si necesitas autenticación en local.
+   Después, desactiva el registro público e invita únicamente a
+   `anton.patrignani@unifianza.com.co` y `olga.angarita@unifianza.com.co`.
 4. En Vercel → Project Settings → Environment Variables, define
-   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-   `RESEND_API_KEY` y `UNOVA_FROM`. Mantén `SUPABASE_SERVICE_ROLE_KEY` y
-   `RESEND_API_KEY` como secretos privados del servidor; no los incluyas en el
-   bundle ni uses prefijos `NEXT_PUBLIC_`.
-5. Verifica en Resend el dominio que usará el remitente y configura sus registros
-   SPF/DKIM. Si Vercel administra el DNS de ese dominio, añade allí los registros
-   que indique Resend. Configura `UNOVA_FROM` con una dirección de ese dominio
-   verificado, por ejemplo `Unova <ideas@tu-dominio.com>`.
-6. Para el dominio de la web, añádelo aparte en Vercel → Project Settings →
-   Domains y aplica los registros DNS indicados por Vercel. No se asignó uno
-   porque todavía no se ha proporcionado el dominio.
+   `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
+   `SMTP2GO_API_KEY` y `SMTP2GO_FROM`. Mantén `SUPABASE_SECRET_KEY` y
+   `SMTP2GO_API_KEY` como secretos privados del servidor; no los incluyas en el
+   bundle ni uses prefijos `NEXT_PUBLIC_`. Configura `SMTP2GO_FROM` como
+   `anton.patrignani@unifianza.com.co`, el remitente verificado en SMTP2GO.
+5. Crea una API Key en SMTP2GO → Settings → API Keys y añádela a Vercel como
+   `SMTP2GO_API_KEY`. No se requiere acceso a DNS para este remitente individual
+   ya verificado; conserva en SMTP2GO la verificación activa de la dirección.
+6. El sitio de producción está en
+   `https://unf-banco-ideas.vercel.app`. Si cambias el dominio en Vercel,
+   actualiza también `Site URL` y `Redirect URLs` en Supabase Auth.
 
 Vercel ejecuta `npm run build`, que genera `public/app.js`. Para ejecutar
 localmente, configura las variables de `.env.example` en el entorno y usa
@@ -35,18 +39,18 @@ localmente, configura las variables de `.env.example` en el entorno y usa
 ## Envío de notificaciones
 
 Al recibir una propuesta, la API primero la guarda en Supabase y luego envía con
-Resend una notificación a `anton.patrignani@unifianza.com.co` y
-`olga.angarita@unifianza.com.co`. El mensaje incluye una versión HTML con marca
-Unova y su alternativa de texto plano.
+SMTP2GO una notificación desde `anton.patrignani@unifianza.com.co` a los dos
+destinatarios autorizados: Anton y `olga.angarita@unifianza.com.co`. El mensaje
+incluye una versión HTML con marca Unova y su alternativa de texto plano.
 
-Si Resend no está configurado o rechaza el mensaje, la idea permanece guardada y
+Si SMTP2GO no está configurado o rechaza el mensaje, la idea permanece guardada y
 el panel la conserva; la respuesta y la interfaz muestran el estado de la
 notificación para que el envío fallido no se confunda con una idea perdida.
-`RESEND_API_KEY` y `UNOVA_FROM` son necesarios para el envío automático.
+`SMTP2GO_API_KEY` y `SMTP2GO_FROM` son necesarios para el envío automático.
 
 ## Acceso y datos
 
-- El navegador solo recibe `SUPABASE_URL` y `SUPABASE_ANON_KEY`.
+- El navegador solo recibe `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`.
 - El servidor usa la clave de servicio solo para insertar ideas. RLS limita la
   lectura y actualización a los dos correos autorizados; no hay lectura pública
   ni permiso administrativo para eliminar ideas.
@@ -58,6 +62,8 @@ notificación para que el envío fallido no se confunda con una idea perdida.
 - Sin configuración de Supabase, el formulario conserva la alternativa de correo
   manual mediante la aplicación de correo del usuario.
 
-Variables requeridas para guardar ideas: `SUPABASE_URL`, `SUPABASE_ANON_KEY` y
-`SUPABASE_SERVICE_ROLE_KEY`. Para notificaciones automáticas también se requieren
-`RESEND_API_KEY` y `UNOVA_FROM`. `PORT` y `UNOVA_METRICS` son opcionales en local.
+Variables requeridas para guardar ideas: `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La clave publishable es
+segura para el navegador; `SUPABASE_SECRET_KEY` es exclusiva del servidor y
+omite RLS. Para notificaciones automáticas también se requieren
+`SMTP2GO_API_KEY` y `SMTP2GO_FROM`. `PORT` y `UNOVA_METRICS` son opcionales en local.

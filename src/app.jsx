@@ -38,10 +38,10 @@ function AdminApp() {
         return response.json();
       })
       .then((config) => {
-        if (!config.supabase?.url || !config.supabase?.anonKey) {
+        if (!config.supabase?.url || !config.supabase?.publishableKey) {
           throw new Error("El acceso administrativo aún no está configurado.");
         }
-        const supabase = createClient(config.supabase.url, config.supabase.anonKey);
+        const supabase = createClient(config.supabase.url, config.supabase.publishableKey);
         const auth = supabase.auth.onAuthStateChange((_event, currentSession) => {
           if (active) setSession(currentSession);
         });

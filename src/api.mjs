@@ -11,8 +11,16 @@ const departments = [
 ];
 const limits = { dept: 30, author: 100, title: 140, idea: 3000 };
 
+function publishableKey(env) {
+  return env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
+}
+
+function secretKey(env) {
+  return env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+}
+
 function hasDatabaseConfig(env) {
-  return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(env.SUPABASE_URL && secretKey(env));
 }
 
 export function config(env) {
@@ -33,10 +41,10 @@ export function config(env) {
     metrics,
     direct: Boolean(
       hasDatabaseConfig(env) &&
-        env.SUPABASE_ANON_KEY,
+        publishableKey(env),
     ),
-    supabase: env.SUPABASE_URL && env.SUPABASE_ANON_KEY
-      ? { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY }
+    supabase: env.SUPABASE_URL && publishableKey(env)
+      ? { url: env.SUPABASE_URL, publishableKey: publishableKey(env) }
       : null,
   };
 }
@@ -63,7 +71,15 @@ export async function submitIdea(data, env) {
   }
 
   const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceApiKey = secretKey(env);
+  const headers = {
+    apikey: serviceApiKey,
+    "Content-Type": "application/json",
+    Prefer: "return=minimal",
+  };
+  if (!env.SUPABASE_SECRET_KEY && env.SUPABASE_SERVICE_ROLE_KEY) {
+    headers.Authorization = `Bearer ${serviceApiKey}`;
+  }
   const submittedIdea = {
     dept: data.dept,
     author: data.author.trim(),
@@ -72,12 +88,7 @@ export async function submitIdea(data, env) {
   };
   const saved = await fetch(`${supabaseUrl}/rest/v1/ideas`, {
     method: "POST",
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
+    headers,
     body: JSON.stringify({
       ...submittedIdea,
       status: "pending",
