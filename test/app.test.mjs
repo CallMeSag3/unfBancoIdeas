@@ -20,19 +20,27 @@ after(async () => {
 });
 
 test("Express serves the public app and admin entry point", async () => {
-  const [home, admin] = await Promise.all([
+  const [home, admin, favicon] = await Promise.all([
     fetch(origin),
     fetch(`${origin}/admin`),
+    fetch(`${origin}/unovaStar.ico`),
   ]);
   assert.equal(home.status, 200);
   assert.equal(admin.status, 200);
-  assert.match(await admin.text(), /admin-root/);
+  const [homeHtml, adminHtml] = await Promise.all([home.text(), admin.text()]);
+  assert.match(adminHtml, /admin-root/);
+  assert.match(homeHtml, /href="\/unovaStar\.ico"/);
+  assert.match(adminHtml, /href="\/unovaStar\.ico"/);
+  assert.equal(favicon.status, 200);
 });
 
 test("Express exposes config without secrets and rejects cross-origin ideas", async () => {
   const config = await fetch(`${origin}/api/config`);
   assert.equal(config.status, 200);
   assert.equal((await config.json()).direct, false);
+
+  const metrics = await fetch(`${origin}/api/metrics`);
+  assert.equal(metrics.status, 503);
 
   const rejected = await fetch(`${origin}/api/ideas`, {
     method: "POST",

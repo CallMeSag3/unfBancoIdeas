@@ -1,6 +1,6 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { config, submitIdea } from "./src/api.mjs";
+import { config, getIdeaMetrics, submitIdea } from "./src/api.mjs";
 
 const app = express();
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -18,6 +18,19 @@ app.use(express.json({ limit: "20kb", type: "application/json" }));
 
 app.get("/api/config", (request, response) => {
   response.set("Cache-Control", "no-store").json(config(process.env));
+});
+
+app.get("/api/metrics", async (request, response) => {
+  response.set("Cache-Control", "no-store");
+  if (!config(process.env).direct) {
+    return response.status(503).json({ message: "Los indicadores no están configurados." });
+  }
+  try {
+    return response.json(await getIdeaMetrics(process.env));
+  } catch (error) {
+    console.error("Idea metrics failed:", error);
+    return response.status(502).json({ message: "No pudimos cargar los indicadores." });
+  }
 });
 
 app.post("/api/ideas", async (request, response) => {

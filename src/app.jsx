@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
+import { createdAtBounds, dailyCountsForRange, dateInBogota, shiftDate } from "./analytics.mjs";
 
 const $ = (selector) => document.querySelector(selector);
 const adminEmails = [
@@ -13,6 +14,97 @@ const statuses = [
   ["in_development", "En desarrollo"],
   ["rejected", "Rechazada"],
 ];
+const departments = [
+  "Finanzas",
+  "Cartera",
+  "TI",
+  "Legal",
+  "Innovación",
+  "Recursos Humanos",
+  "Jurídico",
+];
+
+function DailyIdeasChart({ data }) {
+  if (!data.some((day) => day.count > 0)) {
+    return <p className="admin-chart-empty">No hay propuestas en este rango.</p>;
+  }
+
+  const height = 270;
+  const margin = { top: 18, right: 18, bottom: 42, left: 42 };
+  const width = Math.max(700, data.length * 22);
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const step = plotWidth / data.length;
+  const maxCount = Math.max(1, ...data.map((day) => day.count));
+  const labelStep = Math.max(1, Math.ceil(data.length / 12));
+  const yTicks = [...new Set([0, Math.ceil(maxCount / 2), maxCount])];
+  const formatCount = new Intl.NumberFormat("es-CO");
+
+  return (
+    <div className="admin-chart-scroll">
+      <svg
+        className="admin-daily-chart"
+        role="img"
+        aria-label="Cantidad de propuestas creadas por día"
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ width }}
+      >
+        {yTicks.map((tick) => {
+          const y = margin.top + plotHeight - (tick / maxCount) * plotHeight;
+          return (
+            <g key={tick}>
+              <line className="admin-chart-gridline" x1={margin.left} y1={y} x2={width - margin.right} y2={y} />
+              <text className="admin-chart-axis-label" x={margin.left - 8} y={y + 4} textAnchor="end">
+                {formatCount.format(tick)}
+              </text>
+            </g>
+          );
+        })}
+        {data.map((day, index) => {
+          const barWidth = Math.min(15, step * 0.68);
+          const barHeight = (day.count / maxCount) * plotHeight;
+          const x = margin.left + index * step + (step - barWidth) / 2;
+          const y = margin.top + plotHeight - barHeight;
+          const showLabel = index % labelStep === 0 || index === data.length - 1;
+          return (
+            <g key={day.date}>
+              <title>{`${day.date}: ${formatCount.format(day.count)} propuestas`}</title>
+              <rect className="admin-chart-bar" x={x} y={y} width={barWidth} height={barHeight} rx="3" />
+              {showLabel && (
+                <text className="admin-chart-axis-label" x={x + barWidth / 2} y={height - 13} textAnchor="middle">
+                  {new Date(`${day.date}T12:00:00Z`).toLocaleDateString("es-CO", {
+                    timeZone: "UTC",
+                    day: "2-digit",
+                    month: "short",
+                  })}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function DepartmentChart({ data }) {
+  const maxCount = Math.max(0, ...data.map((item) => item.count));
+  if (!maxCount) return <p className="admin-chart-empty">No hay propuestas en este rango.</p>;
+
+  return (
+    <div className="admin-department-chart">
+      {[...data].sort((a, b) => b.count - a.count).map(({ department, count }) => (
+        <div className="admin-department-row" key={department}>
+          <span>{department}</span>
+          <div className="admin-department-track" aria-hidden="true">
+            <span style={{ width: `${(count / maxCount) * 100}%` }} />
+          </div>
+          <strong>{count}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function AdminApp() {
   const [client, setClient] = useState(null);
@@ -28,6 +120,17 @@ function AdminApp() {
   const [savingId, setSavingId] = useState("");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [today] = useState(() => dateInBogota(new Date()));
+  const [range, setRange] = useState(() => {
+    const end = dateInBogota(new Date());
+    return { from: shiftDate(end, -29), to: end };
+  });
+  const [fromDate, setFromDate] = useState(range.from);
+  const [toDate, setToDate] = useState(range.to);
+  const [dailyCounts, setDailyCounts] = useState([]);
+  const [departmentCounts, setDepartmentCounts] = useState([]);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -99,9 +202,83 @@ function AdminApp() {
     setCounts(nextCounts);
   }
 
+  async function loadAnalytics(from, to) {
+    if (!client || !isAdmin) return;
+    setLoadingAnalytics(true);
+    setAnalyticsError("");
+    try {
+      const { start, end } = createdAtBounds(from, to);
+      const pageSize = 500;
+      const rows = [];
+      let offset = 0;
+      while (true) {
+        const { data, error: queryError } = await client
+          .from("ideas")
+          .select("id, created_at, dept")
+          .gte("created_at", start)
+          .lt("created_at", end)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (queryError) throw queryError;
+        rows.push(...(data ?? []));
+        if ((data?.length ?? 0) < pageSize) break;
+        offset += pageSize;
+      }
+
+      const countsByDepartment = new Map(departments.map((department) => [department, 0]));
+      for (const row of rows) {
+        countsByDepartment.set(row.dept, (countsByDepartment.get(row.dept) ?? 0) + 1);
+      }
+      setDailyCounts(dailyCountsForRange(from, to, rows));
+      setDepartmentCounts(
+        departments.map((department) => ({
+          department,
+          count: countsByDepartment.get(department) ?? 0,
+        })),
+      );
+    } catch (cause) {
+      console.error("Could not load admin analytics:", cause);
+      setDailyCounts([]);
+      setDepartmentCounts([]);
+      setAnalyticsError("No se pudieron cargar los dashboards. Revisa la conexión y los permisos de Supabase.");
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }
+
   useEffect(() => {
     if (isAdmin) loadIdeas();
   }, [client, isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin) loadAnalytics(range.from, range.to);
+  }, [client, isAdmin, range]);
+
+  function applyAnalyticsRange(event) {
+    event.preventDefault();
+    if (!fromDate || !toDate || fromDate > toDate) {
+      setAnalyticsError("Selecciona un rango de fechas válido.");
+      return;
+    }
+    const days =
+      (Date.parse(`${toDate}T12:00:00Z`) - Date.parse(`${fromDate}T12:00:00Z`)) / 86400000 + 1;
+    if (days > 366) {
+      setAnalyticsError("El rango máximo permitido es de 366 días.");
+      return;
+    }
+    setAnalyticsError("");
+    if (range.from === fromDate && range.to === toDate) {
+      loadAnalytics(fromDate, toDate);
+    } else {
+      setRange({ from: fromDate, to: toDate });
+    }
+  }
+
+  function refreshDashboard() {
+    loadIdeas();
+    loadAnalytics(range.from, range.to);
+  }
 
   async function signIn(event) {
     event.preventDefault();
@@ -165,9 +342,7 @@ function AdminApp() {
         <a className="admin-back" href="/">← Volver al Banco de ideas</a>
         <section className="admin-login">
           <div className="admin-brand">UNOVA <span>·</span> INNOVACIÓN</div>
-          <div className="admin-eyebrow">ACCESO RESTRINGIDO</div>
           <h1>Centro de administración</h1>
-          <p>Inicia sesión con tu cuenta autorizada de Unifianza para gestionar las ideas.</p>
           <form onSubmit={signIn}>
             <label>
               Correo corporativo
@@ -203,7 +378,11 @@ function AdminApp() {
   return (
     <div className="admin-layout">
       <header className="admin-header">
-        <a className="admin-brand" href="/">UNOVA <span>·</span> INNOVACIÓN</a>
+        <a className="admin-logo-lockup" href="/" aria-label="Unova y Unifianza, volver al Banco de ideas">
+          <img src="/logo.png" alt="Unifianza" />
+          <span className="admin-logo-divider" />
+          <img src="/unova.png" alt="Unova" />
+        </a>
         <div className="admin-user">
           <span>{session.user.email}</span>
           <button className="admin-signout" onClick={signOut}>Cerrar sesión</button>
@@ -213,12 +392,10 @@ function AdminApp() {
         <a className="admin-back" href="/">← Banco de ideas</a>
         <div className="admin-heading">
           <div>
-            <div className="admin-eyebrow">PANEL DE INNOVACIÓN</div>
             <h1>Centro de administración</h1>
-            <p>Revisa las propuestas y acompaña cada iniciativa hasta su implementación.</p>
           </div>
-          <button className="admin-refresh" onClick={loadIdeas} disabled={loadingIdeas}>
-            {loadingIdeas ? "Actualizando…" : "↻ Actualizar"}
+          <button className="admin-refresh" onClick={refreshDashboard} disabled={loadingIdeas || loadingAnalytics}>
+            {loadingIdeas || loadingAnalytics ? "Actualizando…" : "↻ Actualizar"}
           </button>
         </div>
         {error && <p className="admin-error admin-notice" role="alert">{error}</p>}
@@ -228,6 +405,68 @@ function AdminApp() {
           <article><span>Aceptadas</span><strong>{counts.accepted ?? "—"}</strong></article>
           <article><span>En desarrollo</span><strong>{counts.in_development ?? "—"}</strong></article>
           <article><span>Rechazadas</span><strong>{counts.rejected ?? "—"}</strong></article>
+        </section>
+        <section className="admin-analytics" aria-labelledby="analytics-heading">
+          <div className="admin-analytics-heading">
+            <div>
+              <h2 id="analytics-heading">Análisis de propuestas</h2>
+              <p>Compara la actividad diaria y la participación por departamento.</p>
+            </div>
+            <form className="admin-date-range" onSubmit={applyAnalyticsRange}>
+              <label>
+                Desde
+                <input
+                  type="date"
+                  value={fromDate}
+                  max={toDate || today}
+                  onChange={(event) => setFromDate(event.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Hasta
+                <input
+                  type="date"
+                  value={toDate}
+                  min={fromDate}
+                  max={today}
+                  onChange={(event) => setToDate(event.target.value)}
+                  required
+                />
+              </label>
+              <button type="submit" className="admin-range-button" disabled={loadingAnalytics}>
+                Aplicar
+              </button>
+            </form>
+          </div>
+          <p className="admin-range-caption">
+            Rango aplicado: {range.from} a {range.to} · máximo 366 días
+          </p>
+          {analyticsError && <p className="admin-error admin-notice" role="alert">{analyticsError}</p>}
+          <div className="admin-analytics-grid">
+            <section className="admin-chart-panel" aria-labelledby="daily-chart-heading">
+              <div className="admin-chart-heading">
+                <h3 id="daily-chart-heading">Propuestas creadas por día</h3>
+                <span>Fecha de creación</span>
+              </div>
+              {loadingAnalytics ? (
+                <p className="admin-chart-empty">Cargando actividad…</p>
+              ) : (
+                <DailyIdeasChart data={dailyCounts} />
+              )}
+            </section>
+            <section className="admin-chart-panel" aria-labelledby="department-chart-heading">
+              <div className="admin-chart-heading">
+                <h3 id="department-chart-heading">Propuestas por departamento</h3>
+                <span>Distribución en el rango</span>
+              </div>
+              {loadingAnalytics ? (
+                <p className="admin-chart-empty">Cargando distribución…</p>
+              ) : (
+                <DepartmentChart data={departmentCounts} />
+              )}
+            </section>
+          </div>
         </section>
         <section className="admin-list">
           <div className="admin-list-heading">
@@ -294,8 +533,9 @@ function AdminApp() {
 if (location.pathname.startsWith("/admin")) {
   createRoot(document.querySelector("#admin-root")).render(<AdminApp />);
 } else {
-  const labels = ["Ideas recibidas", "En revisión", "Iniciativas aprobadas", "Implementadas"];
-  const details = ["Total de propuestas", "Pendientes de evaluación", "Con aprobación de Innovación", "Mejoras puestas en marcha"];
+  const labels = ["Ideas recibidas", "En revisión", "Iniciativas aprobadas", "En desarrollo"];
+  const metricKeys = ["total", "pending", "accepted", "inDevelopment"];
+  const details = ["Total de propuestas", "Pendientes de evaluación", "Con aprobación de Innovación", "Ideas en ejecución"];
   const icons = [
     "M3 8l9-5 9 5v10l-9 4-9-4z M3 8l9 5 9-5 M12 13v9",
     "M12 3a9 9 0 1 0 .1 0 M12 7v6l4 2",
@@ -310,16 +550,33 @@ if (location.pathname.startsWith("/admin")) {
         <span className="icon" style={{ background: colors[index][0], color: colors[index][1] }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[index]} /></svg>
         </span>
-        <strong>{values?.[index] ?? "—"}</strong>
+        <strong>{values?.[metricKeys[index]] ?? "—"}</strong>
         <b>{label}</b><hr /><small>{details[index]}</small>
       </article>
     )));
   }
   render();
+  async function refreshMetrics() {
+    try {
+      const response = await fetch("/api/metrics", { cache: "no-store" });
+      if (!response.ok) throw new Error("No se pudieron cargar los indicadores.");
+      render(await response.json());
+      $("#source").textContent = "Indicadores actualizados desde Supabase.";
+    } catch (cause) {
+      console.error("Could not refresh idea metrics:", cause);
+      $("#source").textContent = "No se pudieron actualizar los indicadores. Inténtalo más tarde.";
+    }
+  }
+  refreshMetrics();
+  setInterval(() => {
+    if (!document.hidden) refreshMetrics();
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshMetrics();
+  });
+
   let direct = false;
   fetch("/api/config").then((response) => response.json()).then((config) => {
-    render(config.metrics);
-    if (config.metrics && $("#source")) $("#source").textContent = "Cifras reportadas por Innovación";
     direct = config.direct;
     if (direct) $("#submit").textContent = "Enviar idea";
   }).catch(() => {});
@@ -354,7 +611,7 @@ if (location.pathname.startsWith("/admin")) {
   document.addEventListener("visibilitychange", restartCarousel);
   motionPreference.addEventListener("change", (event) => { paused = event.matches; restartCarousel(); });
   restartCarousel();
-  for (const department of ["Finanzas", "Cartera", "TI", "Legal", "Innovación", "Recursos Humanos", "Jurídico"]) {
+  for (const department of departments) {
     $("select[name=dept]").add(new Option(department, department));
   }
   $("form").onsubmit = async (event) => {
@@ -386,6 +643,7 @@ if (location.pathname.startsWith("/admin")) {
         failed: "Tu idea quedó registrada, pero no se pudo enviar el correo. El equipo de Innovación puede verla en el panel.",
         not_configured: "¡Gracias! Tu idea quedó registrada. Las notificaciones por correo aún no están configuradas.",
       }[result.notificationStatus] || "¡Gracias! Tu idea quedó registrada.";
+      await refreshMetrics();
     } catch (cause) {
       $("#status").textContent = cause.message || "No pudimos confirmar el envío. Tu propuesta sigue en el formulario.";
     } finally {

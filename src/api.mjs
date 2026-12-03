@@ -23,22 +23,16 @@ function hasDatabaseConfig(env) {
   return Boolean(env.SUPABASE_URL && secretKey(env));
 }
 
-export function config(env) {
-  let metrics = null;
-  try {
-    const values = JSON.parse(env.UNOVA_METRICS);
-    if (
-      Array.isArray(values) &&
-      values.length === 4 &&
-      values.every((value) => Number.isSafeInteger(value) && value >= 0)
-    ) {
-      metrics = values;
-    }
-  } catch {
-    // Missing or malformed optional metrics fall back to the UI's empty state.
+function serviceHeaders(env, extraHeaders = {}) {
+  const headers = { apikey: secretKey(env), ...extraHeaders };
+  if (!env.SUPABASE_SECRET_KEY && env.SUPABASE_SERVICE_ROLE_KEY) {
+    headers.Authorization = `Bearer ${secretKey(env)}`;
   }
+  return headers;
+}
+
+export function config(env) {
   return {
-    metrics,
     direct: Boolean(
       hasDatabaseConfig(env) &&
         publishableKey(env),
@@ -47,6 +41,41 @@ export function config(env) {
       ? { url: env.SUPABASE_URL, publishableKey: publishableKey(env) }
       : null,
   };
+}
+
+async function countIdeas(supabaseUrl, headers, status) {
+  const query = new URLSearchParams({ select: "id" });
+  if (status) query.set("status", `eq.${status}`);
+  const response = await fetch(`${supabaseUrl}/rest/v1/ideas?${query}`, {
+    method: "HEAD",
+    headers,
+  });
+  if (!response.ok) {
+    throw new Error(`Supabase count request failed (${response.status}).`);
+  }
+
+  const contentRange = response.headers.get("content-range");
+  const countText = contentRange?.slice(contentRange.lastIndexOf("/") + 1);
+  const count = Number(countText);
+  if (!countText || !Number.isSafeInteger(count) || count < 0) {
+    throw new Error("Supabase returned an invalid idea count.");
+  }
+  return count;
+}
+
+export async function getIdeaMetrics(env) {
+  if (!hasDatabaseConfig(env)) {
+    throw new Error("Supabase metrics are not configured.");
+  }
+  const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+  const headers = serviceHeaders(env, { Prefer: "count=exact" });
+  const [total, pending, accepted, inDevelopment] = await Promise.all([
+    countIdeas(supabaseUrl, headers),
+    countIdeas(supabaseUrl, headers, "pending"),
+    countIdeas(supabaseUrl, headers, "accepted"),
+    countIdeas(supabaseUrl, headers, "in_development"),
+  ]);
+  return { total, pending, accepted, inDevelopment };
 }
 
 function validateIdea(data) {
@@ -71,15 +100,10 @@ export async function submitIdea(data, env) {
   }
 
   const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-  const serviceApiKey = secretKey(env);
-  const headers = {
-    apikey: serviceApiKey,
+  const headers = serviceHeaders(env, {
     "Content-Type": "application/json",
     Prefer: "return=minimal",
-  };
-  if (!env.SUPABASE_SECRET_KEY && env.SUPABASE_SERVICE_ROLE_KEY) {
-    headers.Authorization = `Bearer ${serviceApiKey}`;
-  }
+  });
   const submittedIdea = {
     dept: data.dept,
     author: data.author.trim(),

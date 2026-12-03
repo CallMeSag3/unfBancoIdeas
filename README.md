@@ -53,12 +53,18 @@ notificación para que el envío fallido no se confunda con una idea perdida.
 - El navegador solo recibe `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`.
 - El servidor usa la clave de servicio solo para insertar ideas. RLS limita la
   lectura y actualización a los dos correos autorizados; no hay lectura pública
-  ni permiso administrativo para eliminar ideas.
+  ni permiso administrativo para eliminar ideas. La página principal consulta
+  únicamente conteos agregados a través de `/api/metrics`; no recibe ideas ni la
+  clave secreta.
 - El servidor limita el cuerpo de solicitudes de ideas a 20 KB y valida
   departamento y longitudes antes de guardarlas.
 - Antes de producción, configura un límite de frecuencia para `POST /api/ideas`
   en Vercel Firewall u otro control perimetral.
 - El panel muestra los totales exactos por estado y las 500 ideas más recientes.
+- El panel incluye propuestas por día y por departamento, con un rango de fechas
+  de hasta 366 días; las fechas se agrupan según la zona horaria de Colombia.
+  Los gráficos consultan solo `created_at` y `dept` con la sesión autenticada,
+  respetando RLS y paginando los resultados.
 - Sin configuración de Supabase, el formulario conserva la alternativa de correo
   manual mediante la aplicación de correo del usuario.
 
@@ -66,4 +72,4 @@ Variables requeridas para guardar ideas: `SUPABASE_URL`,
 `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. La clave publishable es
 segura para el navegador; `SUPABASE_SECRET_KEY` es exclusiva del servidor y
 omite RLS. Para notificaciones automáticas también se requieren
-`SMTP2GO_API_KEY` y `SMTP2GO_FROM`. `PORT` y `UNOVA_METRICS` son opcionales en local.
+`SMTP2GO_API_KEY` y `SMTP2GO_FROM`. `PORT` es opcional en local.

@@ -481,6 +481,28 @@ nav img.unova {
   border-bottom: 1px solid #dce3e6;
   background: white;
 }
+.admin-logo-lockup {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.admin-logo-lockup img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+}
+.admin-logo-lockup img:first-child {
+  width: 118px;
+  max-height: 42px;
+}
+.admin-logo-lockup img:last-child {
+  width: 82px;
+  max-height: 38px;
+}
+.admin-logo-divider {
+  height: 28px;
+  border-left: 1px solid #c8d3da;
+}
 .admin-user {
   display: flex;
   align-items: center;
@@ -553,6 +575,150 @@ nav img.unova {
   margin-top: 7px;
   color: #19354d;
   font-size: 34px;
+}
+.admin-analytics {
+  margin-top: 30px;
+}
+.admin-analytics-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 8px;
+}
+.admin-analytics-heading h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.5px;
+}
+.admin-analytics-heading p {
+  margin: 6px 0 0;
+  color: #687b85;
+  font-size: 13px;
+}
+.admin-date-range {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin: 0;
+}
+.admin-date-range label {
+  min-width: 145px;
+  color: #536978;
+  font-size: 12px;
+}
+.admin-date-range input {
+  margin-top: 5px;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.admin-range-button {
+  min-height: 39px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 16px;
+  background: #215b40;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-range-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.admin-range-caption {
+  margin: 0 0 12px;
+  color: #687b85;
+  font-size: 12px;
+}
+.admin-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.admin-chart-panel {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #dce3e6;
+  border-radius: 10px;
+  background: white;
+}
+.admin-chart-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.admin-chart-heading h3 {
+  margin: 0;
+  color: #19354d;
+  font-size: 16px;
+}
+.admin-chart-heading span {
+  color: #687b85;
+  font-size: 11px;
+  text-align: right;
+}
+.admin-chart-scroll {
+  overflow-x: auto;
+}
+.admin-daily-chart {
+  display: block;
+  max-width: none;
+  height: 270px;
+}
+.admin-chart-gridline {
+  stroke: #e7edef;
+  stroke-width: 1;
+}
+.admin-chart-axis-label {
+  fill: #687b85;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+.admin-chart-bar {
+  fill: #3b7955;
+}
+.admin-chart-empty {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  margin: 0;
+  color: #687b85;
+  font-size: 13px;
+  text-align: center;
+}
+.admin-department-chart {
+  display: grid;
+  gap: 16px;
+  padding: 12px 0;
+}
+.admin-department-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(80px, 2fr) 32px;
+  align-items: center;
+  gap: 12px;
+  color: #536978;
+  font-size: 12px;
+}
+.admin-department-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1f2;
+}
+.admin-department-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #3b7955;
+}
+.admin-department-row strong {
+  color: #19354d;
+  text-align: right;
 }
 .admin-list {
   margin-top: 24px;
@@ -647,6 +813,15 @@ nav img.unova {
   .admin-header {
     padding: 0 5%;
   }
+  .admin-logo-lockup {
+    gap: 10px;
+  }
+  .admin-logo-lockup img:first-child {
+    width: 98px;
+  }
+  .admin-logo-lockup img:last-child {
+    width: 72px;
+  }
   .admin-user {
     gap: 8px;
   }
@@ -657,6 +832,23 @@ nav img.unova {
   }
   .admin-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-analytics-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .admin-date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-date-range label {
+    min-width: 0;
+  }
+  .admin-range-button {
+    justify-self: start;
+  }
+  .admin-analytics-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin-list-heading {
     align-items: stretch;
@@ -684,5 +876,20 @@ nav img.unova {
   }
   .admin-user {
     font-size: 11px;
+  }
+  .admin-logo-lockup {
+    gap: 7px;
+  }
+  .admin-logo-lockup img:first-child {
+    width: 78px;
+  }
+  .admin-logo-lockup img:last-child {
+    width: 58px;
+  }
+  .admin-logo-divider {
+    height: 23px;
+  }
+  .admin-date-range {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

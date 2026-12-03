@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { config, submitIdea } from "../src/api.mjs";
+import { config, getIdeaMetrics, submitIdea } from "../src/api.mjs";
 import { createIdeaEmail } from "../src/email.mjs";
 
 const env = {
@@ -23,6 +23,44 @@ test("public configuration exposes only the Supabase publishable key", () => {
     publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
   });
   assert.equal(JSON.stringify(result).includes(env.SUPABASE_SECRET_KEY), false);
+});
+
+test("returns exact aggregate counts without exposing idea rows or the secret key", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url: String(url), options });
+    const status = new URL(url).searchParams.get("status");
+    const count = {
+      null: 7,
+      "eq.pending": 2,
+      "eq.accepted": 1,
+      "eq.in_development": 3,
+    }[status] ?? 0;
+    return new Response(null, {
+      status: 200,
+      headers: { "content-range": `*/${count}` },
+    });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const result = await getIdeaMetrics(env);
+  assert.deepEqual(result, { total: 7, pending: 2, accepted: 1, inDevelopment: 3 });
+  assert.equal(requests.length, 4);
+  assert.ok(requests.every(({ options }) => options.method === "HEAD"));
+  assert.ok(requests.every(({ options }) =>
+    options.headers.apikey === env.SUPABASE_SECRET_KEY &&
+    options.headers.Authorization === undefined &&
+    options.headers.Prefer === "count=exact"
+  ));
+});
+
+test("fails explicitly when Supabase cannot return metric counts", async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 503 });
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  await assert.rejects(getIdeaMetrics(env), /Supabase count request failed \(503\)/);
 });
 
 test("rejects invalid departments without making external requests", async (t) => {
