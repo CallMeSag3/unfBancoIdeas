@@ -97,6 +97,9 @@ también `Site URL` y `Redirect URLs` en Supabase.
   activado; si se desmarca, se debe seleccionar otro departamento. La migración
   `20261203192700_idea_departments.sql` completa el nuevo campo para ideas ya
   existentes.
+- Antes del formulario se muestran los cuatro retos prioritarios actuales:
+  ineficiencia en procesos, dispersión de datos, experiencia de usuarios y
+  exploración de nuevos mercados.
 - Si SMTP2GO rechaza una notificación, la propuesta permanece guardada y la
   interfaz indica que el correo falló.
 - `SMTP2GO_API_KEY` se usa para los avisos de nuevas ideas enviados por la API;

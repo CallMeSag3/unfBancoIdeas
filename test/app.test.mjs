@@ -33,6 +33,13 @@ test("Express serves the public app and admin entry point", async () => {
   assert.match(homeHtml, /name="authorDept"/);
   assert.match(homeHtml, /id="same-department" type="checkbox" checked/);
   assert.match(homeHtml, /id="assigned-department-field" class="wide" hidden/);
+  const challengesStart = homeHtml.indexOf('class="challenges"');
+  const ideaFormStart = homeHtml.indexOf('class="formbox" id="enviar"');
+  assert.ok(challengesStart >= 0 && challengesStart < ideaFormStart);
+  assert.match(homeHtml, /Ineficiencia en procesos/);
+  assert.match(homeHtml, /Alta dispersión de datos/);
+  assert.match(homeHtml, /Mejorar la experiencia de usuarios/);
+  assert.match(homeHtml, /Exploración de nuevos mercados/);
   assert.match(adminHtml, /href="\/unovaStar\.ico"/);
   assert.equal(favicon.status, 200);
 
