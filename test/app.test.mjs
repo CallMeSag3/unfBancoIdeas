@@ -40,6 +40,8 @@ test("Express serves the public app and admin entry point", async () => {
   assert.match(homeHtml, /Alta dispersión de datos/);
   assert.match(homeHtml, /Mejorar la experiencia de usuarios/);
   assert.match(homeHtml, /Exploración de nuevos mercados/);
+  assert.equal([...homeHtml.matchAll(/class="challenge-icon"/g)].length, 4);
+  assert.equal([...homeHtml.matchAll(/<svg viewBox="0 0 24 24" aria-hidden="true">/g)].length, 4);
   assert.match(adminHtml, /href="\/unovaStar\.ico"/);
   assert.equal(favicon.status, 200);
 

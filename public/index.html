@@ -8,167 +8,250 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-  <section id="access-gate" class="access-gate" aria-labelledby="access-title">
-    <div class="access-card">
-      <div class="access-brand">
-        <img src="/logo.png" alt="Unifianza" />
-        <span></span>
-        <img src="/unova.png" alt="Unova" />
-      </div>
-      <h1 id="access-title">Bienvenido a <em>Unova.</em></h1>
-      <p>Ingresa tu correo corporativo. Te enviaremos un código de verificación.</p>
-      <form id="access-email-form" novalidate>
-        <label for="access-email">Correo de Unifianza</label>
-        <input
-          id="access-email"
-          name="email"
-          type="email"
-          autocomplete="email"
-          required
-          placeholder="nombre@unifianza.com.co"
-        />
-        <button id="access-send-code" type="submit">Enviar código</button>
-      </form>
-      <form id="access-code-form" hidden novalidate>
-        <p id="access-email-hint"></p>
-        <label for="access-code">Código de verificación</label>
-        <input
-          id="access-code"
-          name="code"
-          type="text"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxlength="6"
-          required
-          placeholder="000000"
-        />
-        <button id="access-verify-code" type="submit">Verificar y continuar</button>
-      </form>
-      <div class="access-code-actions">
-        <button id="access-resend-code" class="access-text-button" type="button" hidden>
-          Reenviar código
-        </button>
-        <button id="access-change-email" class="access-text-button" type="button" hidden>
-          Usar otro correo
-        </button>
-      </div>
-      <small id="access-status" class="access-status" role="status" aria-live="polite"></small>
-    </div>
-  </section>
-  <div id="site-content" hidden>
-  <header>
-    <nav>
-      <a
-        href="https://www.unifianza.com.co"
-        target="_blank"
-        rel="noopener noreferrer"
-        ><img src="/logo.png" alt="Unifianza" /></a
-      ><span class="divider"></span
-      ><img class="unova" src="/unova.png" alt="Unova" />
-      <div class="links">
-        <a href="#inicio">Inicio</a><a href="#indicadores">Indicadores</a
-        ><a href="#enviar" class="navbtn">＋ Proponer idea</a>
-        <span id="employee-email" class="employee-email"></span>
-        <button id="signout" class="signout" type="button">Salir</button>
-      </div>
-    </nav>
-  </header>
-  <main>
-    <small class="crumb">Unova　/　<b>Banco de ideas</b></small>
-    <section class="hero" id="inicio">
-      <div class="copy">
-        <small><i></i> INNOVACIÓN UNIFIANZA</small>
-        <h1>Banco de <em>ideas.</em></h1>
-        <p>
-          Un espacio para transformar tus propuestas en mejoras para Unifianza.
-        </p>
-        <div class="controls">
-          <button id="prev" aria-label="Anterior">‹</button
-          ><button id="next" aria-label="Siguiente">›</button
-          ><button id="autoplay" aria-label="Pausar carrusel">Ⅱ</button
-          ><span id="count">01 / 03</span>
+    <section
+      id="access-gate"
+      class="access-gate"
+      aria-labelledby="access-title"
+    >
+      <div class="access-card">
+        <div class="access-brand">
+          <img src="/logo.png" alt="Unifianza" />
+          <span></span>
+          <img src="/unova.png" alt="Unova" />
         </div>
-      </div>
-      <img
-        class="city"
-        src="/city.svg"
-        alt="Ilustración arquitectónica de edificios en perspectiva"
-      />
-    </section>
-    <section id="indicadores">
-      <small class="eyeline">PANEL DE INNOVACIÓN</small>
-      <div class="row">
-        <h2>Indicadores del banco</h2>
-      </div>
-      <div class="cards" id="cards"></div>
-      <small id="source" role="status" aria-live="polite"></small>
-    </section>
-    <aside>
-      <div class="bulb">✧</div>
-      <div>
-        <h3>¿Tienes una idea?</h3>
-        <p>Cuéntanos qué cambiarías en tu día a día.</p>
-      </div>
-      <a href="#enviar">Compartir mi idea</a>
-    </aside>
-    <section class="challenges" aria-labelledby="challenges-title">
-      <small class="eyeline">FOCOS DE INNOVACIÓN</small>
-      <h2 id="challenges-title">Retos actuales de Unifianza</h2>
-      <p class="challenges-intro">
-        Ten presentes estas prioridades al formular tu propuesta.
-      </p>
-      <ul class="challenge-grid">
-        <li><span>01</span><h3>Ineficiencia en procesos</h3></li>
-        <li><span>02</span><h3>Alta dispersión de datos</h3></li>
-        <li><span>03</span><h3>Mejorar la experiencia de usuarios</h3></li>
-        <li><span>04</span><h3>Exploración de nuevos mercados</h3></li>
-      </ul>
-    </section>
-    <section class="formbox" id="enviar">
-      <small class="eyeline">PARTICIPA</small>
-      <h2>Envía tu idea</h2>
-      <form id="idea-form">
-        <label
-          >Departamento en el que trabajas<select name="authorDept" required>
-            <option value="">Selecciona el departamento en el que trabajas</option>
-          </select></label
-        ><label
-          >Nombre<input
-            name="author"
+        <h1 id="access-title">Bienvenido a <em>Unova.</em></h1>
+        <p>
+          Ingresa tu correo corporativo. Te enviaremos un código de
+          verificación.
+        </p>
+        <form id="access-email-form" novalidate>
+          <label for="access-email">Correo de Unifianza</label>
+          <input
+            id="access-email"
+            name="email"
+            type="email"
+            autocomplete="email"
             required
-            maxlength="100"
-            placeholder="Tu nombre completo" /></label
-        ><label class="wide department-checkbox"
-          ><input id="same-department" type="checkbox" checked />
-          <span>La propuesta es para mi departamento</span></label
-        ><label id="assigned-department-field" class="wide" hidden
-          >Departamento al que va asignada<select name="dept" required disabled>
-            <option value="">Selecciona el departamento destinatario</option>
-          </select></label
-        ><label class="wide"
-          >Título de la idea<input
-            name="title"
+            placeholder="nombre@unifianza.com.co"
+          />
+          <button id="access-send-code" type="submit">Enviar código</button>
+        </form>
+        <form id="access-code-form" hidden novalidate>
+          <p id="access-email-hint"></p>
+          <label for="access-code">Código de verificación</label>
+          <input
+            id="access-code"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
             required
-            maxlength="140"
-            placeholder="Resume tu propuesta en una frase" /></label
-        ><label class="wide"
-          >Tu idea<textarea
-            name="idea"
-            required
-            maxlength="3000"
-            placeholder="¿Qué mejorarías y cómo ayudaría a tu equipo?"
-          ></textarea></label
-        ><button id="submit">Preparar correo</button>
-        <div role="status" id="status"></div>
-      </form>
+            placeholder="000000"
+          />
+          <button id="access-verify-code" type="submit">
+            Verificar y continuar
+          </button>
+        </form>
+        <div class="access-code-actions">
+          <button
+            id="access-resend-code"
+            class="access-text-button"
+            type="button"
+            hidden
+          >
+            Reenviar código
+          </button>
+          <button
+            id="access-change-email"
+            class="access-text-button"
+            type="button"
+            hidden
+          >
+            Usar otro correo
+          </button>
+        </div>
+        <small
+          id="access-status"
+          class="access-status"
+          role="status"
+          aria-live="polite"
+        ></small>
+      </div>
     </section>
-  </main>
-  <footer>
-    Unifianza　 |　 Unova
-    <span><a href="/admin">Centro de administración</a>　·　Departamento de Innovación</span>
-  </footer>
-  </div>
-  <script src="/app.js"></script>
+    <div id="site-content" hidden>
+      <header>
+        <nav>
+          <a
+            href="https://www.unifianza.com.co"
+            target="_blank"
+            rel="noopener noreferrer"
+            ><img src="/logo.png" alt="Unifianza" /></a
+          ><span class="divider"></span
+          ><img class="unova" src="/unova.png" alt="Unova" />
+          <div class="links">
+            <a href="#inicio">Inicio</a><a href="#indicadores">Indicadores</a
+            ><a href="#enviar" class="navbtn">＋ Proponer idea</a>
+            <span id="employee-email" class="employee-email"></span>
+            <button id="signout" class="signout" type="button">Salir</button>
+          </div>
+        </nav>
+      </header>
+      <main>
+        <small class="crumb">Unova　/　<b>Banco de ideas</b></small>
+        <section class="hero" id="inicio">
+          <div class="copy">
+            <small><i></i> INNOVACIÓN UNIFIANZA</small>
+            <h1>Banco de <em>ideas.</em></h1>
+            <p>
+              Un espacio para transformar tus propuestas en mejoras para
+              Unifianza.
+            </p>
+            <div class="controls">
+              <button id="prev" aria-label="Anterior">‹</button
+              ><button id="next" aria-label="Siguiente">›</button
+              ><button id="autoplay" aria-label="Pausar carrusel">Ⅱ</button
+              ><span id="count">01 / 03</span>
+            </div>
+          </div>
+          <img
+            class="city"
+            src="/city.svg"
+            alt="Ilustración arquitectónica de edificios en perspectiva"
+          />
+        </section>
+        <section id="indicadores">
+          <small class="eyeline">PANEL DE INNOVACIÓN</small>
+          <div class="row">
+            <h2>Indicadores del banco</h2>
+          </div>
+          <div class="cards" id="cards"></div>
+          <small id="source" role="status" aria-live="polite"></small>
+        </section>
+        <aside>
+          <div class="bulb">✧</div>
+          <div>
+            <h3>¿Tienes una idea?</h3>
+            <p>Cuéntanos qué cambiarías en tu día a día.</p>
+          </div>
+          <a href="#enviar">Compartir mi idea</a>
+        </aside>
+        <section class="challenges" aria-labelledby="challenges-title">
+          <small class="eyeline">FOCOS DE INNOVACIÓN</small>
+          <h2 id="challenges-title">Retos actuales de Unifianza</h2>
+          <ul class="challenge-grid">
+            <li>
+              <div class="challenge-card-top">
+                <span>01</span>
+                <span class="challenge-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 19h16M6 16V9m6 7V5m6 11v-4" />
+                    <path d="m4 7 4-3 4 2 6-3" />
+                  </svg>
+                </span>
+              </div>
+              <h3>Ineficiencia en procesos</h3>
+            </li>
+            <li>
+              <div class="challenge-card-top">
+                <span>02</span>
+                <span class="challenge-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="8" ry="3" />
+                    <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3 1.1 0 2.2-.1 3.2-.3M20 11v3" />
+                    <circle cx="18" cy="18" r="3" />
+                  </svg>
+                </span>
+              </div>
+              <h3>Alta dispersión de datos</h3>
+            </li>
+            <li>
+              <div class="challenge-card-top">
+                <span>03</span>
+                <span class="challenge-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 11.5a8 8 0 1 1-2.3-5.6" />
+                    <path d="M8.5 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm7 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM8 13c.8 2 2.1 3 4 3s3.2-1 4-3M16 4h5v5" />
+                    <path d="m21 4-6 6" />
+                  </svg>
+                </span>
+              </div>
+              <h3>Mejorar la experiencia de usuarios</h3>
+            </li>
+            <li>
+              <div class="challenge-card-top">
+                <span>04</span>
+                <span class="challenge-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                    <path d="m15 5 3-2m-1 5 4-1" />
+                  </svg>
+                </span>
+              </div>
+              <h3>Exploración de nuevos mercados</h3>
+            </li>
+          </ul>
+        </section>
+        <section class="formbox" id="enviar">
+          <small class="eyeline">PARTICIPA</small>
+          <h2>Envía tu idea</h2>
+          <form id="idea-form">
+            <label
+              >Departamento en el que trabajas<select
+                name="authorDept"
+                required
+              >
+                <option value="">
+                  Selecciona el departamento en el que trabajas
+                </option>
+              </select></label
+            ><label
+              >Nombre<input
+                name="author"
+                required
+                maxlength="100"
+                placeholder="Tu nombre completo" /></label
+            ><label class="wide department-checkbox"
+              ><input id="same-department" type="checkbox" checked />
+              <span>La propuesta es para mi departamento</span></label
+            ><label id="assigned-department-field" class="wide" hidden
+              >Departamento al que va asignada<select
+                name="dept"
+                required
+                disabled
+              >
+                <option value="">
+                  Selecciona el departamento destinatario
+                </option>
+              </select></label
+            ><label class="wide"
+              >Título de la idea<input
+                name="title"
+                required
+                maxlength="140"
+                placeholder="Resume tu propuesta en una frase" /></label
+            ><label class="wide"
+              >Tu idea<textarea
+                name="idea"
+                required
+                maxlength="3000"
+                placeholder="¿Qué mejorarías y cómo ayudaría a tu equipo?"
+              ></textarea></label
+            ><button id="submit">Preparar correo</button>
+            <div role="status" id="status"></div>
+          </form>
+        </section>
+      </main>
+      <footer>
+        Unifianza　 |　 Unova
+        <span
+          ><a href="/admin">Centro de administración</a>　·　Departamento de
+          Innovación</span
+        >
+      </footer>
+    </div>
+    <script src="/app.js"></script>
   </body>
 </html>
